@@ -643,146 +643,148 @@
     updateLabelVisibility();
   }
 
-  // ===== 8B. 3D ELEVATION CALLOUT LABELS (TOGGLEABLE ON/OFF, PINNED TO SLAB SURFACE) =====
+  // ===== 8B. FLAT SURFACE-STAMPED 3D ELEVATION LABELS (LYING DIRECTLY ON SLABS, TOGGLEABLE ON/OFF) =====
+  // Rot: 0 = East-West text, PI/2 = North-South text (along narrow strips), -PI/4 = SW diagonal chamfer
   const ELEV_LABELS = [
-    { sid: 'GL-30',       text: 'GL. -30',         sub: '中央中庭', x:   1.5, z:  -6.5, h: 3.0 },
-    { sid: 'GL-30',       text: 'GL. -30',         sub: '北側帶',   x: -16.0, z: -15.5, h: 2.6 },
-    { sid: 'GL+135',      text: 'GL. +135',        sub: 'A棟南',    x: -18.5, z:   5.8, h: 2.6 },
-    { sid: 'GL+135',      text: 'GL. +135',        sub: '曲線大廳', x:   1.0, z:  13.2, h: 2.6 },
-    { sid: 'GL+135',      text: 'GL. +135',        sub: 'B棟南',    x:  21.0, z:   5.8, h: 2.6 },
-    { sid: 'GL+130',      text: 'GL. +130',        sub: '東店舖',   x:  35.1, z:  -3.6, h: 2.8 },
-    { sid: 'GL+100',      text: 'GL. +100',        sub: 'B棟北',    x:  21.3, z:  -7.4, h: 2.8 },
-    { sid: 'GL+95',       text: 'GL. +95',         sub: 'BA-3',     x:  26.5, z: -12.3, h: 4.5 },
-    { sid: 'GL+55',       text: 'GL. +55',         sub: 'A棟北',    x: -18.4, z:  -7.4, h: 2.8 },
-    { sid: 'GL+50',       text: 'GL. +50',         sub: 'BA-2',     x: -18.0, z: -12.3, h: 4.6 },
-    { sid: 'GL+45',       text: 'GL. +45',         sub: '防災室',   x: -28.8, z:  -9.5, h: 2.8 },
-    { sid: 'GL+45~+135',  text: '斜版 +45~+135',   sub: '',         x: -31.1, z:   1.6, h: 4.5 },
-    { sid: 'GL+90',       text: 'GL. +90',         sub: '中庭南緣', x:   1.7, z:   7.2, h: 4.4 },
-    { sid: 'GL+15',       text: 'GL. +15',         sub: '西樹穴',   x:  -7.5, z:  12.9, h: 5.0 },
-    { sid: 'GL+15',       text: 'GL. +15',         sub: '東樹穴',   x:   8.5, z:  13.5, h: 5.0 },
-    { sid: 'GL+0',        text: 'GL. +0',          sub: '西北',     x: -35.4, z: -15.1, h: 2.6 },
-    { sid: 'GL+85~+30',   text: '斜版 +85~+30',    sub: '西南',     x: -32.2, z:  10.8, h: 2.4 },
-    { sid: 'GL+135',      text: 'BC-0 +135',       sub: '定案',     x: -37.2, z:   5.1, h: 5.2 },
-    { sid: 'GL+145',      text: 'WB3 +145',        sub: '定案',     x: -43.2, z:   7.2, h: 3.2 },
-    { sid: 'GL+125',      text: 'WB3 +125',        sub: '定案',     x: -39.9, z:  12.6, h: 4.0 },
-    { sid: 'GL+90',       text: 'GL. +90',         sub: '東南b2',   x:  34.6, z:  13.0, h: 3.4 },
-    { sid: 'GL+0',        text: 'GL. +0',          sub: '東南',     x:  35.0, z:   8.0, h: 2.2 },
-    { sid: 'GL+168~+25',  text: '斜版 +168~+25',   sub: '',         x:  41.0, z:  10.5, h: 3.6 },
-    { sid: 'GL+232',      text: 'BC-9 +232',       sub: '反梁',     x:  41.0, z:   5.0, h: 5.0 },
-    { sid: 'RAMP',        text: '西汽車道',        sub: 'RS1',      x: -37.8, z:  -3.9, h: 2.8 }
+    { sid: 'GL-30',       text: 'GL. -30',      x:   1.5, z:  -6.0, w: 11.5, d: 4.4, rot: 0 },
+    { sid: 'GL+135',      text: 'GL. +135',     x:  21.0, z:   4.8, w:  9.6, d: 3.8, rot: 0 },
+    { sid: 'GL+135',      text: 'GL. +135',     x: -18.5, z:   5.5, w:  9.6, d: 3.8, rot: 0 },
+    { sid: 'GL+135',      text: '+135',         x:   1.2, z:  13.5, w:  6.0, d: 2.5, rot: 0 },
+    { sid: 'GL+130',      text: 'GL. +130',     x:  35.1, z:  -3.6, w:  8.4, d: 3.4, rot: 0 },
+    { sid: 'GL+100',      text: 'GL. +100',     x:  21.3, z:  -7.4, w:  8.8, d: 3.5, rot: 0 },
+    { sid: 'GL+95',       text: '+95',          x:  25.5, z: -12.3, w:  3.8, d: 1.2, rot: 0 },
+    { sid: 'GL+55',       text: 'GL. +55',      x: -18.4, z:  -7.4, w:  8.8, d: 3.5, rot: 0 },
+    { sid: 'GL+50',       text: '+50',          x: -18.0, z: -12.3, w:  3.8, d: 1.2, rot: 0 },
+    { sid: 'GL+90',       text: '+90',          x:   1.6, z:   7.2, w:  5.2, d: 2.1, rot: 0 },
+    { sid: 'GL+45',       text: 'GL. +45',      x: -28.7, z:  -4.2, w:  7.8, d: 2.6, rot: Math.PI / 2 },
+    { sid: 'GL+45~+135',  text: '+45~+135',     x: -31.1, z:  -2.5, w:  7.2, d: 1.5, rot: Math.PI / 2 },
+    { sid: 'GL+0',        text: 'GL. +0',       x: -35.4, z: -15.1, w:  8.0, d: 3.1, rot: 0 },
+    { sid: 'RAMP',        text: '車道 RS1',      x: -37.8, z:  -3.8, w:  8.8, d: 3.4, rot: 0 },
+    { sid: 'GL+85~+30',   text: '+85~+30',      x: -32.2, z:  10.2, w:  7.6, d: 3.0, rot: 0 },
+    { sid: 'GL+135',      text: 'BC-0 +135',    x: -39.9, z:   5.1, w:  5.0, d: 0.95, rot: 0 },
+    { sid: 'GL+125',      text: 'WB3 +125',     x: -39.8, z:  12.1, w:  5.6, d: 1.15, rot: -Math.PI / 4 },
+    { sid: 'GL+145',      text: '+145',         x: -43.25, z:  6.9, w:  3.2, d: 0.85, rot: Math.PI / 2 },
+    { sid: 'GL+90',       text: 'GL. +90',      x:  35.0, z:  12.8, w:  6.2, d: 2.6, rot: 0 },
+    { sid: 'GL+0',        text: 'GL. +0',       x:  35.0, z:   8.2, w:  5.8, d: 2.4, rot: 0 },
+    { sid: 'GL+168~+25',  text: '+168~+25',     x:  41.55, z: 10.1, w:  6.6, d: 2.1, rot: Math.PI / 2 },
+    { sid: 'GL+232',      text: '+232',         x:  42.0, z:   5.0, w:  2.7, d: 1.05, rot: 0 },
+    { sid: 'GL+15',       text: '+15',          x:  -7.5, z:  12.9, w:  2.2, d: 1.4, rot: 0 },
+    { sid: 'GL+15',       text: '+15',          x:   8.5, z:  13.5, w:  2.2, d: 1.4, rot: 0 }
   ];
 
   const labelRecords = [];
 
-  function drawRoundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.lineTo(x + w - r, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-    ctx.lineTo(x + w, y + h - r);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    ctx.lineTo(x + r, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-    ctx.lineTo(x, y + r);
-    ctx.quadraticCurveTo(x, y, x + r, y);
-    ctx.closePath();
-  }
-
-  function makeElevPillSprite(text, sub, colorHex) {
+  function makeFlatTextTexture(text) {
     const cv = document.createElement('canvas');
-    cv.width = 440; cv.height = 104;
+    cv.width = 512; cv.height = 192;
     const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, cv.width, cv.height);
 
-    // Measure text width so pill hugs content tightly
-    ctx.font = '700 40px "Segoe UI", "Microsoft JhengHei", sans-serif';
-    const wMain = ctx.measureText(text).width;
-    let wSub = 0;
-    if (sub) {
-      ctx.font = '600 28px "Segoe UI", "Microsoft JhengHei", sans-serif';
-      wSub = ctx.measureText(sub).width + 14;
+    // Auto-fit font size cleanly inside canvas
+    let fs = 104;
+    ctx.font = `900 ${fs}px "Segoe UI", "Microsoft JhengHei", Arial, sans-serif`;
+    let tw = ctx.measureText(text).width;
+    while (tw > 460 && fs > 42) {
+      fs -= 6;
+      ctx.font = `900 ${fs}px "Segoe UI", "Microsoft JhengHei", Arial, sans-serif`;
+      tw = ctx.measureText(text).width;
     }
-    const pillW = Math.min(428, Math.max(196, 46 + wMain + wSub + 28));
-    const pillH = 74;
-    const ox = (cv.width - pillW) * 0.5;
-    const oy = (cv.height - pillH) * 0.5;
 
-    // Soft drop shadow
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+
+    // Crisp dark halo stroke + soft shadow so text pops cleanly on red/yellow/green/cyan/blue/periwinkle/gray
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.65)';
-    ctx.shadowBlur = 12;
-    ctx.shadowOffsetY = 4;
-    drawRoundRect(ctx, ox, oy, pillW, pillH, 18);
-    ctx.fillStyle = 'rgba(13, 17, 26, 0.90)';
-    ctx.fill();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+    ctx.shadowBlur = 10;
+    ctx.lineWidth = Math.max(12, Math.round(fs * 0.18));
+    ctx.strokeStyle = 'rgba(10, 14, 22, 0.92)';
+    ctx.strokeText(text, cv.width * 0.5, cv.height * 0.52);
     ctx.restore();
 
-    // Outer border
-    drawRoundRect(ctx, ox, oy, pillW, pillH, 18);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
-    ctx.stroke();
-
-    // Left colored elevation swatch bar
-    drawRoundRect(ctx, ox + 12, oy + 14, 14, pillH - 28, 7);
-    ctx.fillStyle = colorHex;
-    ctx.fill();
-
-    // Primary elevation text
     ctx.fillStyle = '#ffffff';
-    ctx.font = '700 40px "Segoe UI", "Microsoft JhengHei", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, ox + 38, oy + pillH * 0.5 + 1);
-
-    // Optional compact subtitle
-    if (sub) {
-      ctx.fillStyle = '#a5b4fc';
-      ctx.font = '600 27px "Segoe UI", "Microsoft JhengHei", sans-serif';
-      ctx.fillText(sub, ox + 38 + wMain + 12, oy + pillH * 0.5 + 2);
-    }
+    ctx.fillText(text, cv.width * 0.5, cv.height * 0.52);
 
     const tex = new THREE.CanvasTexture(cv);
-    tex.minFilter = THREE.LinearFilter;
-    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
-    const sp = new THREE.Sprite(mat);
-    sp.scale.set(8.2, 1.94, 1);
-    sp.renderOrder = 25;
-    return sp;
+    tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    return tex;
+  }
+
+  function orientFlatLabel(mesh, item, camRightXZ) {
+    const meta = ELEV_META[item.sid] || {};
+    const y0 = toWorldY(evalSlabY(item.sid, item.x, item.z));
+    // Compute true surface normal (exact for both horizontal & sloped slabs)
+    const eps = 0.25;
+    let nx = 0, ny = 1, nz = 0;
+    if (meta.sloped) {
+      const dydx = (toWorldY(evalSlabY(item.sid, item.x + eps, item.z)) - toWorldY(evalSlabY(item.sid, item.x - eps, item.z))) / (2 * eps);
+      const dydz = (toWorldY(evalSlabY(item.sid, item.x, item.z + eps)) - toWorldY(evalSlabY(item.sid, item.x, item.z - eps))) / (2 * eps);
+      const nVec = new THREE.Vector3(-dydx, 1, -dydz).normalize();
+      nx = nVec.x; ny = nVec.y; nz = nVec.z;
+    }
+    const normal = new THREE.Vector3(nx, ny, nz);
+    const desiredRight = new THREE.Vector3(Math.cos(item.rot), 0, -Math.sin(item.rot));
+    // Auto-flip 180 deg whenever reading direction opposes camera screen-right so ALL flat/vertical/diagonal labels read right-side up!
+    if (camRightXZ && desiredRight.dot(camRightXZ) < 0) desiredRight.negate();
+    const right = desiredRight.clone().addScaledVector(normal, -desiredRight.dot(normal)).normalize();
+    const up = new THREE.Vector3().crossVectors(normal, right).normalize();
+    const basis = new THREE.Matrix4().makeBasis(right, up, normal);
+    mesh.quaternion.setFromRotationMatrix(basis);
+    mesh.position.set(item.x + normal.x * 0.05, y0 + normal.y * 0.05, item.z + normal.z * 0.05);
+  }
+
+  function getCamRightXZ() {
+    const fwd = new THREE.Vector3().subVectors(controls.target, camera.position);
+    fwd.y = 0;
+    if (fwd.lengthSq() < 1e-4) return new THREE.Vector3(1, 0, 0);
+    fwd.normalize();
+    return new THREE.Vector3(-fwd.z, 0, fwd.x); // fwd x (0,1,0) = screen right in XZ
+  }
+
+  let lastCamDirKey = '';
+  function updateFlatLabelFlip() {
+    if (!grpLabels.visible || labelRecords.length === 0) return;
+    const cr = getCamRightXZ();
+    const key = Math.round(Math.atan2(cr.z, cr.x) * 6).toString();
+    if (key === lastCamDirKey) return;
+    lastCamDirKey = key;
+    labelRecords.forEach(lr => orientFlatLabel(lr.mesh, lr.item, cr));
   }
 
   function rebuildLabels() {
     while (grpLabels.children.length) grpLabels.remove(grpLabels.children[0]);
     labelRecords.length = 0;
+    lastCamDirKey = '';
 
-    const dotGeo = new THREE.SphereGeometry(0.24, 12, 12);
+    const cr = getCamRightXZ();
+
     ELEV_LABELS.forEach(item => {
-      const meta = ELEV_META[item.sid] || { color: '#ffffff', y: 0 };
-      const ySurf = toWorldY(evalSlabY(item.sid, item.x, item.z));
-      const yTop = ySurf + item.h;
+      const tex = makeFlatTextTexture(item.text);
+      const geo = new THREE.PlaneGeometry(item.w, item.d);
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -4,
+        polygonOffsetUnits: -4,
+        side: THREE.DoubleSide,
+        clippingPlanes: clipPlanes
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.renderOrder = 15;
+      orientFlatLabel(mesh, item, cr);
+      grpLabels.add(mesh);
 
-      const g = new THREE.Group();
-      // Surface anchor dot
-      const dot = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: meta.color, clippingPlanes: clipPlanes }));
-      dot.position.set(item.x, ySurf + 0.08, item.z);
-      g.add(dot);
-
-      // Vertical leader pin
-      const pinGeo = new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(item.x, ySurf + 0.08, item.z),
-        new THREE.Vector3(item.x, yTop - 0.55, item.z)
-      ]);
-      const pin = new THREE.Line(pinGeo, new THREE.LineBasicMaterial({
-        color: 0xe2e8f0, transparent: true, opacity: 0.72, clippingPlanes: clipPlanes
-      }));
-      g.add(pin);
-
-      // Floating pill label
-      const sp = makeElevPillSprite(item.text, item.sub, meta.color);
-      sp.position.set(item.x, yTop, item.z);
-      g.add(sp);
-
-      grpLabels.add(g);
-      labelRecords.push({ group: g, sid: item.sid, anchor: new THREE.Vector3(item.x, ySurf + 0.1, item.z) });
+      labelRecords.push({
+        group: mesh,
+        mesh,
+        item,
+        sid: item.sid,
+        anchor: mesh.position.clone()
+      });
     });
 
     updateLabelVisibility();
@@ -804,6 +806,7 @@
     grpLabels.visible = on;
     document.getElementById('cLabels').checked = on;
     document.getElementById('lblBtn').classList.toggle('on', on);
+    if (on) updateFlatLabelFlip();
   }
 
   // ===== 9. APPLY DISPLAY MODE (高程著色 / 一次版防水範圍 / 高低差介面高亮) =====
@@ -1198,6 +1201,7 @@
     }
   }
   controls.update();
+  updateFlatLabelFlip();
   renderer.render(scene, camera);
 
   function animate(now) {
@@ -1210,6 +1214,7 @@
       if (t >= 1) camAnim = null;
     }
     controls.update();
+    updateFlatLabelFlip();
     renderer.render(scene, camera);
   }
   requestAnimationFrame(animate);
