@@ -129,11 +129,12 @@
   const grpRamps = new THREE.Group();
   const grpSlabs = new THREE.Group();
   const grpIfaces = new THREE.Group();
+  const grpLabels = new THREE.Group();
   const grpSoil = new THREE.Group();
   const grpBldgLine = new THREE.Group();
   const grpGrids = new THREE.Group();
   const grpMeasure = new THREE.Group();
-  scene.add(grpBase, grpRamps, grpSlabs, grpIfaces, grpSoil, grpBldgLine, grpGrids, grpMeasure);
+  scene.add(grpBase, grpRamps, grpSlabs, grpIfaces, grpLabels, grpSoil, grpBldgLine, grpGrids, grpMeasure);
 
   // Helper: create clipped material
   function makeMat(opts) {
@@ -639,6 +640,170 @@
       clipBoxHelper.position.set((xMin + xMax) * 0.5, (yMin + yMax) * 0.5, (zMin + zMax) * 0.5);
       scene.add(clipBoxHelper);
     }
+    updateLabelVisibility();
+  }
+
+  // ===== 8B. 3D ELEVATION CALLOUT LABELS (TOGGLEABLE ON/OFF, PINNED TO SLAB SURFACE) =====
+  const ELEV_LABELS = [
+    { sid: 'GL-30',       text: 'GL. -30',         sub: '中央中庭', x:   1.5, z:  -6.5, h: 3.0 },
+    { sid: 'GL-30',       text: 'GL. -30',         sub: '北側帶',   x: -16.0, z: -15.5, h: 2.6 },
+    { sid: 'GL+135',      text: 'GL. +135',        sub: 'A棟南',    x: -18.5, z:   5.8, h: 2.6 },
+    { sid: 'GL+135',      text: 'GL. +135',        sub: '曲線大廳', x:   1.0, z:  13.2, h: 2.6 },
+    { sid: 'GL+135',      text: 'GL. +135',        sub: 'B棟南',    x:  21.0, z:   5.8, h: 2.6 },
+    { sid: 'GL+130',      text: 'GL. +130',        sub: '東店舖',   x:  35.1, z:  -3.6, h: 2.8 },
+    { sid: 'GL+100',      text: 'GL. +100',        sub: 'B棟北',    x:  21.3, z:  -7.4, h: 2.8 },
+    { sid: 'GL+95',       text: 'GL. +95',         sub: 'BA-3',     x:  26.5, z: -12.3, h: 4.5 },
+    { sid: 'GL+55',       text: 'GL. +55',         sub: 'A棟北',    x: -18.4, z:  -7.4, h: 2.8 },
+    { sid: 'GL+50',       text: 'GL. +50',         sub: 'BA-2',     x: -18.0, z: -12.3, h: 4.6 },
+    { sid: 'GL+45',       text: 'GL. +45',         sub: '防災室',   x: -28.8, z:  -9.5, h: 2.8 },
+    { sid: 'GL+45~+135',  text: '斜版 +45~+135',   sub: '',         x: -31.1, z:   1.6, h: 4.5 },
+    { sid: 'GL+90',       text: 'GL. +90',         sub: '中庭南緣', x:   1.7, z:   7.2, h: 4.4 },
+    { sid: 'GL+15',       text: 'GL. +15',         sub: '西樹穴',   x:  -7.5, z:  12.9, h: 5.0 },
+    { sid: 'GL+15',       text: 'GL. +15',         sub: '東樹穴',   x:   8.5, z:  13.5, h: 5.0 },
+    { sid: 'GL+0',        text: 'GL. +0',          sub: '西北',     x: -35.4, z: -15.1, h: 2.6 },
+    { sid: 'GL+85~+30',   text: '斜版 +85~+30',    sub: '西南',     x: -32.2, z:  10.8, h: 2.4 },
+    { sid: 'GL+135',      text: 'BC-0 +135',       sub: '定案',     x: -37.2, z:   5.1, h: 5.2 },
+    { sid: 'GL+145',      text: 'WB3 +145',        sub: '定案',     x: -43.2, z:   7.2, h: 3.2 },
+    { sid: 'GL+125',      text: 'WB3 +125',        sub: '定案',     x: -39.9, z:  12.6, h: 4.0 },
+    { sid: 'GL+90',       text: 'GL. +90',         sub: '東南b2',   x:  34.6, z:  13.0, h: 3.4 },
+    { sid: 'GL+0',        text: 'GL. +0',          sub: '東南',     x:  35.0, z:   8.0, h: 2.2 },
+    { sid: 'GL+168~+25',  text: '斜版 +168~+25',   sub: '',         x:  41.0, z:  10.5, h: 3.6 },
+    { sid: 'GL+232',      text: 'BC-9 +232',       sub: '反梁',     x:  41.0, z:   5.0, h: 5.0 },
+    { sid: 'RAMP',        text: '西汽車道',        sub: 'RS1',      x: -37.8, z:  -3.9, h: 2.8 }
+  ];
+
+  const labelRecords = [];
+
+  function drawRoundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function makeElevPillSprite(text, sub, colorHex) {
+    const cv = document.createElement('canvas');
+    cv.width = 440; cv.height = 104;
+    const ctx = cv.getContext('2d');
+
+    // Measure text width so pill hugs content tightly
+    ctx.font = '700 40px "Segoe UI", "Microsoft JhengHei", sans-serif';
+    const wMain = ctx.measureText(text).width;
+    let wSub = 0;
+    if (sub) {
+      ctx.font = '600 28px "Segoe UI", "Microsoft JhengHei", sans-serif';
+      wSub = ctx.measureText(sub).width + 14;
+    }
+    const pillW = Math.min(428, Math.max(196, 46 + wMain + wSub + 28));
+    const pillH = 74;
+    const ox = (cv.width - pillW) * 0.5;
+    const oy = (cv.height - pillH) * 0.5;
+
+    // Soft drop shadow
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.65)';
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 4;
+    drawRoundRect(ctx, ox, oy, pillW, pillH, 18);
+    ctx.fillStyle = 'rgba(13, 17, 26, 0.90)';
+    ctx.fill();
+    ctx.restore();
+
+    // Outer border
+    drawRoundRect(ctx, ox, oy, pillW, pillH, 18);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+    ctx.stroke();
+
+    // Left colored elevation swatch bar
+    drawRoundRect(ctx, ox + 12, oy + 14, 14, pillH - 28, 7);
+    ctx.fillStyle = colorHex;
+    ctx.fill();
+
+    // Primary elevation text
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 40px "Segoe UI", "Microsoft JhengHei", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, ox + 38, oy + pillH * 0.5 + 1);
+
+    // Optional compact subtitle
+    if (sub) {
+      ctx.fillStyle = '#a5b4fc';
+      ctx.font = '600 27px "Segoe UI", "Microsoft JhengHei", sans-serif';
+      ctx.fillText(sub, ox + 38 + wMain + 12, oy + pillH * 0.5 + 2);
+    }
+
+    const tex = new THREE.CanvasTexture(cv);
+    tex.minFilter = THREE.LinearFilter;
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
+    const sp = new THREE.Sprite(mat);
+    sp.scale.set(8.2, 1.94, 1);
+    sp.renderOrder = 25;
+    return sp;
+  }
+
+  function rebuildLabels() {
+    while (grpLabels.children.length) grpLabels.remove(grpLabels.children[0]);
+    labelRecords.length = 0;
+
+    const dotGeo = new THREE.SphereGeometry(0.24, 12, 12);
+    ELEV_LABELS.forEach(item => {
+      const meta = ELEV_META[item.sid] || { color: '#ffffff', y: 0 };
+      const ySurf = toWorldY(evalSlabY(item.sid, item.x, item.z));
+      const yTop = ySurf + item.h;
+
+      const g = new THREE.Group();
+      // Surface anchor dot
+      const dot = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: meta.color, clippingPlanes: clipPlanes }));
+      dot.position.set(item.x, ySurf + 0.08, item.z);
+      g.add(dot);
+
+      // Vertical leader pin
+      const pinGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(item.x, ySurf + 0.08, item.z),
+        new THREE.Vector3(item.x, yTop - 0.55, item.z)
+      ]);
+      const pin = new THREE.Line(pinGeo, new THREE.LineBasicMaterial({
+        color: 0xe2e8f0, transparent: true, opacity: 0.72, clippingPlanes: clipPlanes
+      }));
+      g.add(pin);
+
+      // Floating pill label
+      const sp = makeElevPillSprite(item.text, item.sub, meta.color);
+      sp.position.set(item.x, yTop, item.z);
+      g.add(sp);
+
+      grpLabels.add(g);
+      labelRecords.push({ group: g, sid: item.sid, anchor: new THREE.Vector3(item.x, ySurf + 0.1, item.z) });
+    });
+
+    updateLabelVisibility();
+  }
+
+  function updateLabelVisibility() {
+    const clipOn = renderer.localClippingEnabled;
+    labelRecords.forEach(lr => {
+      let show = true;
+      if (isolatedElev && currentMode === 'elev' && lr.sid !== isolatedElev) show = false;
+      if (show && clipOn) {
+        show = clipPlanes.every(pl => pl.distanceToPoint(lr.anchor) >= -0.05);
+      }
+      lr.group.visible = show;
+    });
+  }
+
+  function setLabelsEnabled(on) {
+    grpLabels.visible = on;
+    document.getElementById('cLabels').checked = on;
+    document.getElementById('lblBtn').classList.toggle('on', on);
   }
 
   // ===== 9. APPLY DISPLAY MODE (高程著色 / 一次版防水範圍 / 高低差介面高亮) =====
@@ -685,6 +850,7 @@
       document.getElementById('cIfaces').checked = true;
       grpIfaces.visible = true;
     }
+    updateLabelVisibility();
   }
 
   // ===== 10. SMOOTH CAMERA TRANSITIONS & PRESET VIEWPOINTS =====
@@ -900,6 +1066,8 @@
 
   // Layer toggles
   document.getElementById('cSlabs').addEventListener('change', e => grpSlabs.visible = e.target.checked);
+  document.getElementById('cLabels').addEventListener('change', e => setLabelsEnabled(e.target.checked));
+  document.getElementById('lblBtn').addEventListener('click', () => setLabelsEnabled(!grpLabels.visible));
   document.getElementById('cIfaces').addEventListener('change', e => grpIfaces.visible = e.target.checked);
   document.getElementById('cBase').addEventListener('change', e => grpBase.visible = e.target.checked);
   document.getElementById('cRamps').addEventListener('change', e => grpRamps.visible = e.target.checked);
@@ -913,6 +1081,7 @@
     document.getElementById('zScaleVal').textContent = zScale.toFixed(1) + '×';
     rebuildSlabs();
     rebuildInterfaces();
+    rebuildLabels();
     // Update building outline Y
     grpBldgLine.children.forEach(l => l.position.y = 0);
     while (grpBldgLine.children.length) grpBldgLine.remove(grpBldgLine.children[0]);
@@ -997,19 +1166,23 @@
   buildRamps();
   rebuildSlabs();
   rebuildInterfaces();
+  rebuildLabels();
   buildContextLayers();
   buildLegends();
   updateClipPlanes();
   grpIfaces.visible = document.getElementById('cIfaces').checked;
+  setLabelsEnabled(document.getElementById('cLabels').checked);
 
   // Support direct URL parameters for bookmarking / automated slide capture:
-  // e.g. ?view=sw|ne|seCut|swCut|courtCut|top&mode=elev|wp|iface&soil=0|1&iface=0|1&panel=0|1&hud=0|1
+  // e.g. ?view=sw|ne|seCut|swCut|courtCut|top&mode=elev|wp|iface&soil=0|1&iface=0|1&labels=0|1&panel=0|1&hud=0|1
   const qp = new URLSearchParams(window.location.search);
   if (qp.get('mode') && ['elev', 'wp', 'iface'].includes(qp.get('mode'))) setMode(qp.get('mode'));
   if (qp.get('soil') === '1') { document.getElementById('cSoil').checked = true; grpSoil.visible = true; }
   if (qp.get('soil') === '0') { document.getElementById('cSoil').checked = false; grpSoil.visible = false; }
   if (qp.get('iface') === '0') { document.getElementById('cIfaces').checked = false; grpIfaces.visible = false; }
   if (qp.get('iface') === '1') { document.getElementById('cIfaces').checked = true; grpIfaces.visible = true; }
+  if (qp.get('labels') === '0') setLabelsEnabled(false);
+  if (qp.get('labels') === '1') setLabelsEnabled(true);
   if (qp.get('panel') === '0') document.getElementById('panel').classList.add('collapsed');
   if (qp.get('hud') === '0') {
     ['top', 'modeBar', 'dock', 'panel'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
