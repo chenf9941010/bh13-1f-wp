@@ -5,28 +5,28 @@
   const D = window.BH13_DATA;
   if (!D) { alert('找不到 BH13 3D 資料檔 data/bh13_3d_data.js'); return; }
 
-  // ===== 1. ELEVATION & WATERPROOFING METADATA (Unified 1-to-1 with 2D S207 CAD Elevation Plan!) =====
+  // ===== 1. ELEVATION & WATERPROOFING METADATA (Vivid high-saturation hues unified 1-to-1 with 2D S207 CAD Plan!) =====
   const ELEV_META = {
-    'GL+135':      { label: 'GL. +135',         color: '#f26b9a', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.35, desc: 'A/B 棟南側、曲線大廳及西南 BC-0 梁頂（10/29定案修正）；南側室外段與室內零高差須設止水墩！' },
-    'GL+130':      { label: 'GL. +130',         color: '#ef6c68', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.30, desc: 'B 棟東側店舖 6 及東南外緣區；與東南 GL.+0 落差達 130 cm。' },
-    'GL+100':      { label: 'GL. +100',         color: '#ff8559', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.00, desc: 'B 棟北側店舖 3／店舖 5 樓板；與北側中庭 GL.-30 落差達 130 cm。' },
-    'GL+95':       { label: 'GL. +95 (BA-3)',   color: '#e88a38', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.95, desc: 'B 棟北側 A 軸 BA-3 梁頂增築；與北側 GL.-30 落差 125 cm。' },
-    'GL+55':       { label: 'GL. +55',          color: '#ffe033', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.55, desc: 'A 棟北側店舖 1／店舖 2 樓板；與中庭 GL.-30 落差 85 cm。' },
-    'GL+50':       { label: 'GL. +50 (BA-2)',   color: '#d4e34b', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.50, desc: 'A 棟北側 A 軸 BA-2 梁頂增築；與北側 GL.-30 落差 80 cm。' },
-    'GL+45':       { label: 'GL. +45',          color: '#a6d94c', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.45, desc: 'A 棟西北側管理員室／防災中心樓板；與 GL.-30 落差 75 cm。' },
-    'GL+45~+135':  { label: '斜版 +45~+135',    color: '#ff69b4', wpColor: '#0096c7', indoorColor: '#8e95a0', y: 0.90, sloped: true, desc: 'A 棟西側順平斜板（北低 +45 至南高 +135）。' },
-    'GL-30':       { label: 'GL. -30',          color: '#5ca8dc', wpColor: '#0066dd', indoorColor: '#8e95a0', y: -0.30, desc: '中央中庭廣場＋北側帶狀最大深降版區（757.62 m²），全區必做一次版聚脲防水；與 A/B 棟 +135 垂直落差高達 165 cm！' },
-    'GL+90':       { label: 'GL. +90',          color: '#ffb84d', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.90, desc: '中庭南緣過渡帶＆東南角 b2 弧形梁南側區；與 GL.-30 落差 120 cm、與東南 GL.+0 落差 90 cm（弧形降版梁）。' },
-    'GL+0':        { label: 'GL. +0',           color: '#26d0e6', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.00, desc: '西北車道前鋪面、東南茶亭北半及最南緣帶（170.89 m²），全區必做一次版聚脲防水。' },
-    'GL+15':       { label: 'GL. +15 (樹穴)',    color: '#4ad985', wpColor: '#00a8ff', indoorColor: '#8e95a0', y: 0.15, desc: '南中庭兩處降版深樹穴（14.93 m²），緊鄰室內曲線大廳 GL.+135，高差 120 cm 為全案最高漏水風險熱區！' },
-    'GL+30':       { label: 'GL. +30 (梁頂)',    color: '#16a89a', wpColor: '#0096c7', indoorColor: '#8e95a0', y: 0.30, desc: '西北車道前及西南南緣梁頂高程（13.49 m²）。' },
-    'GL+85~+30':   { label: '斜版 +85~+30',     color: '#a63cc2', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.575, sloped: true, desc: '西南角大地曼陀羅順平斜版（北 +85 斜降至南 +30，117.68 m²）；北鄰 BC-0(+135)、西鄰 WB3(+125/+145) 反梁。' },
-    'GL+168~+25':  { label: '斜版 +168~+25',    color: '#9c7b6f', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.965, sloped: true, desc: '東南角機車道頂板出地面順平斜版（28.26 m²），北高 +168 斜降至南 +25。' },
-    'SLOPE_BEAM':  { label: '斜樑頂 (G1/G8/WB3)', color: '#5c6bc0', wpColor: '#0088cc', indoorColor: '#8e95a0', y: 0.80, sloped: true, desc: '配合西南／東南斜版之順平斜梁頂面（19.28 m²）。' },
-    'GL+125':      { label: 'GL. +125 (WB3斜段)', color: '#ad1457', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.25, desc: '★10/29定案版修正：西南斜角外牆 WB3 擋土反梁（7.24 m²），一次版防水須上翻至 +125 梁頂並向外牆下翻收頭。' },
-    'GL+145':      { label: 'GL. +145 (WB3西段)', color: '#880e4f', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.45, desc: '★10/29定案版修正：西南西側外牆 WB3 擋土反梁（3.24 m²），與斜版落差達 60~115 cm。' },
-    'GL+232':      { label: 'GL. +232 (BC-9反梁)', color: '#880e4f', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 2.32, desc: '東南角 BC-9 結構反梁（3.84 m²），高於相鄰斜版 64~207 cm。' },
-    'RAMP':        { label: '車道斜坡 (RS1/1SD)', color: '#78909c', wpColor: '#f59e0b', indoorColor: '#f59e0b', y: 0.00, desc: '西側汽車雙車道＋東側機車車道（247.55 m²），是否施作聚脲防水待 RFI 確認（對照預算 857 m² 差異極大）。' }
+    'GL+135':      { label: 'GL. +135',         color: '#ff1e7a', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.35, desc: 'A/B 棟南側、曲線大廳及西南 BC-0 梁頂（10/29定案修正）；南側室外段與室內零高差須設止水墩！' },
+    'GL+130':      { label: 'GL. +130',         color: '#e52222', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.30, desc: 'B 棟東側店舖 6 及東南外緣區；與東南 GL.+0 落差達 130 cm。' },
+    'GL+100':      { label: 'GL. +100',         color: '#ff521b', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.00, desc: 'B 棟北側店舖 3／店舖 5 樓板；與北側中庭 GL.-30 落差達 130 cm。' },
+    'GL+95':       { label: 'GL. +95 (BA-3)',   color: '#f57c00', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.95, desc: 'B 棟北側 A 軸 BA-3 梁頂增築；與北側 GL.-30 落差 125 cm。' },
+    'GL+55':       { label: 'GL. +55',          color: '#ffd000', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.55, desc: 'A 棟北側店舖 1／店舖 2 樓板；與中庭 GL.-30 落差 85 cm。' },
+    'GL+50':       { label: 'GL. +50 (BA-2)',   color: '#c6e600', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.50, desc: 'A 棟北側 A 軸 BA-2 梁頂增築；與北側 GL.-30 落差 80 cm。' },
+    'GL+45':       { label: 'GL. +45',          color: '#76d41c', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.45, desc: 'A 棟西北側管理員室／防災中心樓板；與 GL.-30 落差 75 cm。' },
+    'GL+45~+135':  { label: '斜版 +45~+135',    color: '#ff3db4', wpColor: '#0096c7', indoorColor: '#8e95a0', y: 0.90, sloped: true, desc: 'A 棟西側順平斜板（北低 +45 至南高 +135）。' },
+    'GL-30':       { label: 'GL. -30',          color: '#1e88e5', wpColor: '#0066dd', indoorColor: '#8e95a0', y: -0.30, desc: '中央中庭廣場＋北側帶狀最大深降版區（757.62 m²），全區必做一次版聚脲防水；與 A/B 棟 +135 垂直落差高達 165 cm！' },
+    'GL+90':       { label: 'GL. +90',          color: '#ff9500', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.90, desc: '中庭南緣過渡帶＆東南角 b2 弧形梁南側區；與 GL.-30 落差 120 cm、與東南 GL.+0 落差 90 cm（弧形降版梁）。' },
+    'GL+0':        { label: 'GL. +0',           color: '#00d4eb', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.00, desc: '西北車道前鋪面、東南茶亭北半及最南緣帶（170.89 m²），全區必做一次版聚脲防水。' },
+    'GL+15':       { label: 'GL. +15 (樹穴)',    color: '#00e676', wpColor: '#00a8ff', indoorColor: '#8e95a0', y: 0.15, desc: '南中庭兩處降版深樹穴（14.93 m²），緊鄰室內曲線大廳 GL.+135，高差 120 cm 為全案最高漏水風險熱區！' },
+    'GL+30':       { label: 'GL. +30 (梁頂)',    color: '#00bfa5', wpColor: '#0096c7', indoorColor: '#8e95a0', y: 0.30, desc: '西北車道前及西南南緣梁頂高程（13.49 m²）。' },
+    'GL+85~+30':   { label: '斜版 +85~+30',     color: '#9c1de7', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.575, sloped: true, desc: '西南角大地曼陀羅順平斜版（北 +85 斜降至南 +30，117.68 m²）；北鄰 BC-0(+135)、西鄰 WB3(+125/+145) 反梁。' },
+    'GL+168~+25':  { label: '斜版 +168~+25',    color: '#a15c38', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.965, sloped: true, desc: '東南角機車道頂板出地面順平斜版（28.26 m²），北高 +168 斜降至南 +25。' },
+    'SLOPE_BEAM':  { label: '斜樑頂 (G1/G8/WB3)', color: '#3f51f5', wpColor: '#0088cc', indoorColor: '#8e95a0', y: 0.80, sloped: true, desc: '配合西南／東南斜版之順平斜梁頂面（19.28 m²）。' },
+    'GL+125':      { label: 'GL. +125 (WB3斜段)', color: '#c2005c', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.25, desc: '★10/29定案版修正：西南斜角外牆 WB3 擋土反梁（7.24 m²），一次版防水須上翻至 +125 梁頂並向外牆下翻收頭。' },
+    'GL+145':      { label: 'GL. +145 (WB3西段)', color: '#9e0046', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.45, desc: '★10/29定案版修正：西南西側外牆 WB3 擋土反梁（3.24 m²），與斜版落差達 60~115 cm。' },
+    'GL+232':      { label: 'GL. +232 (BC-9反梁)', color: '#9e0046', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 2.32, desc: '東南角 BC-9 結構反梁（3.84 m²），高於相鄰斜版 64~207 cm。' },
+    'RAMP':        { label: '車道斜坡 (RS1/1SD)', color: '#607d8b', wpColor: '#f59e0b', indoorColor: '#f59e0b', y: 0.00, desc: '西側汽車雙車道＋東側機車車道（247.55 m²），是否施作聚脲防水待 RFI 確認（對照預算 857 m² 差異極大）。' }
   };
 
   const IFACE_META = {
@@ -73,8 +73,8 @@
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.localClippingEnabled = false;
   renderer.shadowMap.enabled = false;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.toneMappingExposure = 1.0;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#000000');
@@ -89,14 +89,14 @@
   controls.maxDistance = 260;
   controls.minDistance = 6;
 
-  // Crisp Architectural Studio Lighting (matches clean Revit Shaded mode)
-  scene.add(new THREE.AmbientLight(0xffffff, 0.62));
-  const hemi = new THREE.HemisphereLight(0xeef6ff, 0x2a2f3a, 0.45);
+  // Crisp Architectural Studio Lighting (keeps vibrant colors saturated without washing out!)
+  scene.add(new THREE.AmbientLight(0xffffff, 0.50));
+  const hemi = new THREE.HemisphereLight(0xf5f9ff, 0x262b36, 0.34);
   scene.add(hemi);
-  const dir1 = new THREE.DirectionalLight(0xffffff, 0.72);
+  const dir1 = new THREE.DirectionalLight(0xffffff, 0.56);
   dir1.position.set(55, 95, 65);
   scene.add(dir1);
-  const dir2 = new THREE.DirectionalLight(0xcce0ff, 0.38);
+  const dir2 = new THREE.DirectionalLight(0xdbeafe, 0.28);
   dir2.position.set(-70, 50, -50);
   scene.add(dir2);
 
