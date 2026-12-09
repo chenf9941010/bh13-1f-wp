@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>BH13 1F 結構高程定案版 × 一次版防水施作介面 3D 簡報模型</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="lib/three.min.js"></script>
+  <script src="lib/OrbitControls.js"></script>
+  <script src="data/bh13_3d_data.js"></script>
+</head>
+<body>
+  <canvas id="viewport"></canvas>
+
+  <!-- Top-Left Brand + Theme Toggle -->
+  <header id="top" class="box">
+    <div class="brand-mark">BH</div>
+    <div class="brand-txt">
+      <h1>BH13 1F 高程 × 一次版防水 3D 模型</h1>
+      <p>惠國段52地號・S207 + 10/29定案版・地下5層</p>
+    </div>
+    <button id="themeBtn" class="icon-btn" type="button" title="切換深色／淺色模式">
+      <svg class="ico-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      <svg class="ico-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>
+    </button>
+  </header>
+
+  <!-- Top-Center Presentation Mode Switcher -->
+  <div id="modeBar" class="box" role="tablist">
+    <button data-mode="elev" class="on"><span class="mode-dot" style="background:#e51919"></span>1F 高程定案著色</button>
+    <button data-mode="wp"><span class="mode-dot" style="background:#0077e6"></span>一次版防水範圍</button>
+    <button data-mode="iface"><span class="mode-dot" style="background:#ff2d55"></span>高低差防水介面</button>
+  </div>
+
+  <!-- Measure HUD -->
+  <div id="measureHud" class="box">點選模型上兩點以量測距離與高差 (ΔZ)</div>
+
+  <!-- Click-to-Inspect Info Card -->
+  <div id="infoCard" class="box">
+    <div class="ic-head">
+      <div>
+        <span id="icTag" class="ic-tag">GL. -30</span>
+        <div id="icTitle" class="ic-title">中央中庭深降版區</div>
+      </div>
+      <button id="icClose" class="ic-close" type="button">✕</button>
+    </div>
+    <div class="ic-grid">
+      <div class="ic-cell"><small>結構高程 / 落差</small><strong id="icElev">-30 cm</strong></div>
+      <div class="ic-cell"><small>面積 / 長度</small><strong id="icArea">757.62 m²</strong></div>
+      <div class="ic-cell"><small>一次版防水判定</small><strong id="icWp">必做聚脲防水</strong></div>
+      <div class="ic-cell"><small>依據圖說</small><strong id="icSrc">S207 + 10/29定案</strong></div>
+    </div>
+    <div id="icNote" class="ic-note"></div>
+  </div>
+
+  <!-- Bottom Floating Quick-Action Dock -->
+  <nav id="dock" class="box" aria-label="快捷工具">
+    <div class="dock-seg" id="viewBar">
+      <button data-v="sw" class="on">西南鳥瞰</button>
+      <button data-v="ne">東北鳥瞰</button>
+      <button data-v="seCut">東南剖切</button>
+      <button data-v="swCut">西南車道剖切</button>
+      <button data-v="courtCut">中庭落差剖切</button>
+      <button data-v="top">俯視圖</button>
+    </div>
+    <span class="dock-sep"></span>
+    <button id="mb" class="dock-btn" title="點兩點量 3D 距離與高差 ΔZ">
+      <svg viewBox="0 0 24 24"><path d="M21.3 8.7 8.7 21.3a1 1 0 0 1-1.4 0l-4.6-4.6a1 1 0 0 1 0-1.4L15.3 2.7a1 1 0 0 1 1.4 0l4.6 4.6a1 1 0 0 1 0 1.4z"/><path d="m7.5 10.5 2 2M10.5 7.5l2 2M13.5 4.5l2 2"/></svg>
+      <span>量測</span>
+    </button>
+    <button id="mc" title="清除量測">✕</button>
+    <span class="dock-sep"></span>
+    <button id="secBtn" class="dock-btn" title="開關 3D 剖面箱（如 Revit Section Box）">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 2v20" stroke-dasharray="2.5 2"/><path d="M7 9h2M7 13h2M15 9h2"/></svg>
+      <span>剖面箱</span>
+    </button>
+    <span class="dock-sep"></span>
+    <button id="camBtn" class="dock-btn" title="進入 16:9 簡報高解析截圖相機">
+      <svg viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3.2"/></svg>
+      <span>簡報截圖</span>
+    </button>
+  </nav>
+
+  <!-- Right Floating Inspector Panel -->
+  <aside id="panel" class="box">
+    <div class="panel-head">
+      <div class="head-row">
+        <span class="head-title">檢討與簡報控制</span>
+        <button id="tg" type="button" title="收合／展開面板">
+          <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
+      <div class="tabs" id="panelTabs">
+        <button type="button" data-tab="layers" class="on">圖層</button>
+        <button type="button" data-tab="elev">高程</button>
+        <button type="button" data-tab="iface">防水介面</button>
+        <button type="button" data-tab="section">3D剖切</button>
+      </div>
+    </div>
+
+    <div class="panel-body">
+      <!-- TAB 1: 圖層與簡報視覺 -->
+      <section class="pane on" data-pane="layers">
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-lbl">一次版室外水平防水</div><div class="kpi-num accent">1,486.26 m²</div></div>
+          <div class="kpi"><div class="kpi-lbl">一次版總估算(含立面)</div><div class="kpi-num">1,928.06 m²</div></div>
+          <div class="kpi"><div class="kpi-lbl">高低差立面介面</div><div class="kpi-num danger">216.70 m²</div></div>
+          <div class="kpi"><div class="kpi-lbl">原土層(免做防水)</div><div class="kpi-num" style="color:#30d158">1,255.46 m²</div></div>
+        </div>
+
+        <div class="sec-title">結構體與顯示圖層</div>
+        <div class="card">
+          <label class="sw"><span class="sw-t">1F 結構樓板著色層<span class="sw-sub">依 S207 + 10/29 定案版真實標高</span></span><input type="checkbox" id="cSlabs" checked><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">3D 高低差防水立面帶<span class="sw-sub">垂直立面、止水墩與 B1F 外牆下翻</span></span><input type="checkbox" id="cIfaces"><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">地下室結構（B1F～B5F＋連續壁）<span class="sw-sub">含柱網、大梁、B1~B5樓板與連續壁肋條</span></span><input type="checkbox" id="cBase" checked><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">螺旋汽車車道＋東機車道<span class="sw-sub">西側雙車道與東側機車道（B1F～B5F）</span></span><input type="checkbox" id="cRamps" checked><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">原土層範圍（開挖線外至地界）<span class="sw-sub">北側大廣場等原土層免防水區（1,255 m²）</span></span><input type="checkbox" id="cSoil"><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">建築外牆線（A107 室內外分界）<span class="sw-sub">標示 A/B 棟與南側曲線大廳外牆輪廓</span></span><input type="checkbox" id="cBldgLine" checked><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">結構軸線（1～8 / A～D）與 3D 標註</span><input type="checkbox" id="cGrids" checked><span class="sw-trk"></span></label>
+        </div>
+
+        <div class="sec-title">簡報視覺強化</div>
+        <div class="card">
+          <div class="rng-row">
+            <div class="rng-top"><span>1F 高低差 Z 軸放大倍率</span><span class="rng-val" id="zScaleVal">1.5×</span></div>
+            <input type="range" id="zScale" min="1.0" max="3.0" step="0.1" value="1.5">
+          </div>
+          <div class="row-item">
+            <span style="font-size:12px;color:var(--ink-2)">簡報畫布底色</span>
+            <span class="seg" id="bgSeg">
+              <button data-bg="#000000" class="on">黑底</button>
+              <button data-bg="#141821">深灰</button>
+              <button data-bg="#f2f4f8">白底</button>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: 高程定案圖例（可點擊篩選高亮） -->
+      <section class="pane" data-pane="elev">
+        <div class="sec-title">1F 結構高程圖例（點擊可獨立高亮／取消）</div>
+        <div class="card" id="elevLegend"></div>
+        <button id="elevReset" class="preset-btn" style="width:100%;text-align:center">顯示全部 1F 高程區</button>
+      </section>
+
+      <!-- TAB 3: 一次版防水介面統計 -->
+      <section class="pane" data-pane="iface">
+        <div class="sec-title">一次版防水範圍與 6 級介面（點擊開關顯示）</div>
+        <div class="card" id="ifaceLegend"></div>
+        <div class="sec-title">現場防漏五大關鍵重點</div>
+        <div class="card" style="font-size:11.5px;color:var(--ink-2);line-height:1.55">
+          <div><b style="color:#ff453a">1. 中庭 GL.-30 ↔ +135 (ΔH=165cm)</b>：全案最大垂直高差(L=18.87m)，陰陽角 R 角倒角＋不織布補強。</div>
+          <div style="margin-top:5px"><b style="color:#ff453a">2. 南中庭兩處樹穴 GL.+15 ↔ +135 (120cm)</b>：緊鄰室內大廳，降版施工縫必加止水帶，聚脲滿噴上翻。</div>
+          <div style="margin-top:5px"><b style="color:#ff2d55">3. 南側 GL.+135 零高差交界 (160.65m)</b>：一次版無高低差擋水，外牆線必一次澆置 RC 止水墩(高≥20cm)。</div>
+          <div style="margin-top:5px"><b style="color:#32ade6">4. B1F 外牆下翻 50cm 收頭 (205.06m)</b>：北側 WB2 跨騎 5 座花台，垂直下翻＋壓條防原土層側滲。</div>
+          <div style="margin-top:5px"><b style="color:#ff9f0a">5. 西南定案修正 BC-0(+135) & WB3(+125/+145)</b>：已套用 10/29 定案版，西南外牆改上翻至反梁頂收頭。</div>
+        </div>
+      </section>
+
+      <!-- TAB 4: 3D 剖面箱 -->
+      <section class="pane" data-pane="section">
+        <div class="sec-title">一鍵簡報剖切視角（比照 Revit Section Box）</div>
+        <div class="preset-grid" id="secPresets">
+          <button class="preset-btn on" data-sec="none">全棟展開<span>關閉剖切箱</span></button>
+          <button class="preset-btn" data-sec="se">東南 b2＋機車道<span>還原截圖 3 剖面</span></button>
+          <button class="preset-btn" data-sec="sw">西南螺旋車道<span>還原截圖 4 剖面</span></button>
+          <button class="preset-btn" data-sec="court">中央中庭深降版<span>展示 165cm 落差</span></button>
+        </div>
+
+        <div class="sec-title">手動微調 3D 剖切範圍</div>
+        <div class="card">
+          <label class="sw"><span class="sw-t">啟用 3D 剖面箱裁切</span><input type="checkbox" id="cClipOn"><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">顯示剖面箱輔助框</span><input type="checkbox" id="cClipBox" checked><span class="sw-trk"></span></label>
+          <div class="rng-row">
+            <div class="rng-top"><span>西側切面 (X Min)</span><span class="rng-val" id="vXMin">-46 m</span></div>
+            <input type="range" id="rXMin" min="-46" max="44" step="0.5" value="-46">
+          </div>
+          <div class="rng-row">
+            <div class="rng-top"><span>東側切面 (X Max)</span><span class="rng-val" id="vXMax">+46 m</span></div>
+            <input type="range" id="rXMax" min="-44" max="46" step="0.5" value="46">
+          </div>
+          <div class="rng-row">
+            <div class="rng-top"><span>北側切面 (Z Min)</span><span class="rng-val" id="vZMin">-26 m</span></div>
+            <input type="range" id="rZMin" min="-26" max="20" step="0.5" value="-26">
+          </div>
+          <div class="rng-row">
+            <div class="rng-top"><span>南側切面 (Z Max)</span><span class="rng-val" id="vZMax">+22 m</span></div>
+            <input type="range" id="rZMax" min="-20" max="22" step="0.5" value="22">
+          </div>
+          <div class="rng-row">
+            <div class="rng-top"><span>高度切面 (Y Max)</span><span class="rng-val" id="vYMax">+8.0 m</span></div>
+            <input type="range" id="rYMax" min="-18" max="8" step="0.2" value="8">
+          </div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- 16:9 Presentation Camera Overlay -->
+  <div id="camHud">
+    <div id="camFrame"></div>
+    <div id="camBar" class="box">
+      <button id="camSnap" class="primary" type="button">📷 下載 16:9 高解析簡報圖 (PNG)</button>
+      <button id="camBgToggle" type="button">切換黑／白底</button>
+      <button id="camExit" type="button">結束相機</button>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
