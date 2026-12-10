@@ -26,7 +26,7 @@
     'GL+125':      { label: 'GL. +125 (WB3斜段)', color: '#c2005c', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.25, desc: '★10/29定案版修正：西南斜角外牆 WB3 擋土反梁（7.24 m²），一次版防水須上翻至 +125 梁頂並向外牆下翻收頭。' },
     'GL+145':      { label: 'GL. +145 (WB3西段)', color: '#9e0046', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.45, desc: '★10/29定案版修正：西南西側外牆 WB3 擋土反梁（3.24 m²），與斜版落差達 60~115 cm。' },
     'GL+232':      { label: 'GL. +232 (BC-9反梁)', color: '#9e0046', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 2.32, desc: '東南角 BC-9 結構反梁（3.84 m²），高於相鄰斜版 64~207 cm。' },
-    'RAMP':        { label: '車道斜坡 (RS1/1SD)', color: '#607d8b', wpColor: '#f59e0b', indoorColor: '#f59e0b', y: 0.00, desc: '西側汽車雙車道＋東側機車車道（247.55 m²），是否施作聚脲防水待 RFI 確認（對照預算 857 m² 差異極大）。' }
+    'RAMP':        { label: '車道斜坡 (RS1/1SD)', color: '#607d8b', wpColor: '#f59e0b', indoorColor: '#f59e0b', y: 0.00, sloped: true, desc: '西側汽車道：入口截水溝／防水閘門 +33，1/9 往南下坡（A303 車道剖面 2026/04/02）；東側機車道：A 軸防水閘門 +132，往南下坡至 −230 後轉向下 B1 −400（L-L 剖面＋機車坡道剖面 2026/11/25，坡度依比例量測約 1/7）。合計 247.55 m²，是否施作聚脲防水待 RFI 確認。' }
   };
 
   const IFACE_META = {
@@ -54,13 +54,21 @@
       const t = Math.max(0, Math.min(1, (ymm - 35350.0) / 9000.0));
       return 0.25 + 1.43 * t;
     }
+    if (sid === 'RAMP') {
+      // 汽車道 (west): crest +0.33 at north edge (tz = -12.4), falls 1/9 southward (A303 2026/04/02)
+      if (tx < 0) return 0.33 - Math.max(0, tz + 12.4) / 9.0;
+      // 機車道 (east): +1.32 flood-gate crest at grid A (tz = -12.65) → -2.30 at tz = +11.63 (L-L, scaled; 11/26 section -230)
+      const t = Math.max(0, Math.min(1, (tz + 12.65) / 24.28));
+      return 1.32 - 3.62 * t;
+    }
     if (sid === 'SLOPE_BEAM') {
       if (xmm < 50000) {
         const t = Math.max(0, Math.min(1, (ymm - 34500.0) / 9800.0));
         return 0.30 + 0.55 * t;
       } else {
+        // East slope beams stick out above the +168 scooter-ramp roof slab: west beam +223, east beam +228 at north end (機車坡道剖面 2026/11/25)
         const t = Math.max(0, Math.min(1, (ymm - 35350.0) / 9000.0));
-        return 0.25 + 1.43 * t;
+        return 0.25 + 1.43 * t + (tx < 41.5 ? 0.55 : 0.60);
       }
     }
     return ELEV_META[sid] ? ELEV_META[sid].y : 0.0;
@@ -281,8 +289,9 @@
 
   // ===== 4. BUILD HELICAL WEST CAR RAMP & EAST SCOOTER RAMP (Matching Images 3 & 4!) =====
   function buildRamps() {
-    const rampMat = makeMat({ color: 0x9aa0aa, roughness: 0.68 });
-    const coreMat = makeMat({ color: 0x565b64, roughness: 0.75 });
+    // Underground ramp segments shown semi-transparent; 1F ramp surfaces are drawn as sloped RAMP slabs
+    const rampMat = makeMat({ color: 0x9aa0aa, roughness: 0.68, transparent: true, opacity: 0.45 });
+    const coreMat = makeMat({ color: 0x565b64, roughness: 0.75, transparent: true, opacity: 0.45 });
     const edgeMat = makeLineMat(0xe5eaf2, 0.7);
 
     // 4A. West Car Spiral Ramp (RS1/1SD: X = -43..-31, Z = -11..+6, spiraling down from 1F 0.0m to B5F -18.0m!)
@@ -291,7 +300,7 @@
     coreCyl.position.set(wCx, -9.2, wCz);
     grpRamps.add(coreCyl);
 
-    const turns = 4.6, segs = 120, yTop = -0.25, yBot = -18.0;
+    const turns = 4.6, segs = 120, yTop = -2.70, yBot = -18.0; // starts below 1/9 straight ramp end (≈-2.4~-2.7 near grid D, A303)
     const pos = [], idx = [];
     for (let i = 0; i <= segs; i++) {
       const f = i / segs;
@@ -323,11 +332,10 @@
     grpRamps.add(new THREE.LineSegments(new THREE.EdgesGeometry(rGeo, 18), edgeMat));
 
     // 4B. East Scooter Ramp (1SD: strictly inside east B1F wall X <= 42.079, Z >= -11.83!)
-    const eX = 40.4, eW = 2.1;
+    // 機車道：1F 段為 RAMP 斜版 (+132 → -122 @ z=4.35)；以下為地下段（L-L：續下至 -230；11/26 剖面：轉向西沿 8→13 軸下至 B1 -400，平面位置示意）
+    const eX = 41.95, eW = 3.0;
     const eSegs = [
-      { z1: -10.8, y1: 0.2,  z2: 3.8,  y2: -4.2 },
-      { z1: 3.8,   y1: -4.2, z2: -9.5, y2: -7.9 },
-      { z1: -9.5,  y1: -7.9, z2: 3.8,  y2: -11.3 }
+      { z1: 4.35, y1: -1.22, z2: 11.63, y2: -2.30 }
     ];
     eSegs.forEach(sg => {
       const dz = sg.z2 - sg.z1, dy = sg.y2 - sg.y1;
@@ -342,6 +350,19 @@
       ed.position.copy(mesh.position); ed.rotation.copy(mesh.rotation);
       grpRamps.add(ed);
     });
+    // Westward segment -230 → B1 -400 (13→8 軸, 11/26 section; z position schematic)
+    {
+      const x1 = 40.42, x2 = 25.3, y1 = -2.30, y2 = -4.00, zc = 13.0;
+      const len = Math.hypot(x1 - x2, y1 - y2);
+      const geo = new THREE.BoxGeometry(len, 0.32, eW);
+      const mesh = new THREE.Mesh(geo, rampMat);
+      mesh.position.set((x1 + x2) * 0.5, (y1 + y2) * 0.5, zc);
+      mesh.rotation.z = Math.atan2(y1 - y2, x1 - x2);
+      grpRamps.add(mesh);
+      const ed = new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat);
+      ed.position.copy(mesh.position); ed.rotation.copy(mesh.rotation);
+      grpRamps.add(ed);
+    }
   }
 
   // ===== 5. BUILD 1F STRUCTURAL SLABS (TRUE 3D ELEVATIONS + TRUE SLOPED SURFACES) =====
@@ -413,12 +434,14 @@
         let capGeo, skirtMesh = null;
         if (meta.sloped) {
           capGeo = buildSlopedGeometry(loop, sg.Sid, null);
+          if (!isRamp) {
           // Concrete skirt beneath sloped slab down to Y_BASE for solid Revit curb look
           const skGeo = buildSlopedGeometry(loop, sg.Sid, Y_BASE);
           skGeo.translate(0, -0.02, 0);
           skirtMesh = new THREE.Mesh(skGeo, skirtMatBase);
           skirtMesh.userData = ud;
           grpSlabs.add(skirtMesh);
+          }
         } else {
           const shape = makeShapeFromPoly(polyObj);
           const yTop = toWorldY(meta.y);
@@ -659,14 +682,15 @@
     { sid: 'GL+45',       text: 'GL. +45',      x: -28.7, z:  -4.2, w:  7.8, d: 2.6, rot: Math.PI / 2 },
     { sid: 'GL+45~+135',  text: '+45~+135',     x: -31.1, z:  -2.5, w:  7.2, d: 1.5, rot: Math.PI / 2 },
     { sid: 'GL+0',        text: 'GL. +0',       x: -35.4, z: -15.1, w:  8.0, d: 3.1, rot: 0 },
-    { sid: 'RAMP',        text: '車道 RS1',      x: -37.8, z:  -3.8, w:  8.8, d: 3.4, rot: 0 },
+    { sid: 'RAMP',        text: '汽車道 +33↘1/9', x: -37.8, z:  -3.8, w:  8.8, d: 3.4, rot: 0 },
+    { sid: 'RAMP',        text: '機車道 +132↘',  x:  41.95, z: -4.5, w:  6.6, d: 2.1, rot: Math.PI / 2 },
     { sid: 'GL+85~+30',   text: '+85~+30',      x: -32.2, z:  10.2, w:  7.6, d: 3.0, rot: 0 },
     { sid: 'GL+135',      text: 'BC-0 +135',    x: -39.9, z:   5.1, w:  5.0, d: 0.95, rot: 0 },
     { sid: 'GL+125',      text: 'WB3 +125',     x: -39.8, z:  12.1, w:  5.6, d: 1.15, rot: -Math.PI / 4 },
     { sid: 'GL+145',      text: '+145',         x: -43.25, z:  6.9, w:  3.2, d: 0.85, rot: Math.PI / 2 },
     { sid: 'GL+90',       text: 'GL. +90',      x:  35.0, z:  12.8, w:  6.2, d: 2.6, rot: 0 },
     { sid: 'GL+0',        text: 'GL. +0',       x:  35.0, z:   8.2, w:  5.8, d: 2.4, rot: 0 },
-    { sid: 'GL+168~+25',  text: '+168~+25',     x:  41.55, z: 10.1, w:  6.6, d: 2.1, rot: Math.PI / 2 },
+    { sid: 'GL+168~+25',  text: '頂板 +168~+25', x:  41.55, z: 10.1, w:  6.6, d: 2.1, rot: Math.PI / 2 },
     { sid: 'GL+232',      text: '+232',         x:  42.0, z:   5.0, w:  2.7, d: 1.05, rot: 0 },
     { sid: 'GL+15',       text: '+15',          x:  -7.5, z:  12.9, w:  2.2, d: 1.4, rot: 0 },
     { sid: 'GL+15',       text: '+15',          x:   8.5, z:  13.5, w:  2.2, d: 1.4, rot: 0 }
