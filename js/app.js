@@ -140,9 +140,10 @@
   const grpLabels = new THREE.Group();
   const grpSoil = new THREE.Group();
   const grpBldgLine = new THREE.Group();
+  const grpF1Wall = new THREE.Group();
   const grpGrids = new THREE.Group();
   const grpMeasure = new THREE.Group();
-  scene.add(grpBase, grpRamps, grpSlabs, grpIfaces, grpLabels, grpSoil, grpBldgLine, grpGrids, grpMeasure);
+  scene.add(grpBase, grpRamps, grpSlabs, grpIfaces, grpLabels, grpSoil, grpBldgLine, grpF1Wall, grpGrids, grpMeasure);
 
   // Helper: create clipped material
   function makeMat(opts) {
@@ -1100,6 +1101,7 @@
   document.getElementById('cRamps').addEventListener('change', e => grpRamps.visible = e.target.checked);
   document.getElementById('cSoil').addEventListener('change', e => grpSoil.visible = e.target.checked);
   document.getElementById('cBldgLine').addEventListener('change', e => grpBldgLine.visible = e.target.checked);
+  document.getElementById('cF1Wall').addEventListener('change', e => grpF1Wall.visible = e.target.checked);
   document.getElementById('cGrids').addEventListener('change', e => grpGrids.visible = e.target.checked);
 
   // Z-Scale exaggeration slider
@@ -1109,6 +1111,7 @@
     rebuildSlabs();
     rebuildInterfaces();
     rebuildLabels();
+    rebuildF1Walls();
     // Update building outline Y
     grpBldgLine.children.forEach(l => l.position.y = 0);
     while (grpBldgLine.children.length) grpBldgLine.remove(grpBldgLine.children[0]);
@@ -1188,6 +1191,60 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
+
+  // ===== 7D. 1F 結構外牆（沿 A107 室內外分界線，剖切高度示意）＋ 聚脲上翻 30cm 色帶 =====
+  const F1_WALL_T = 0.25, F1_WALL_H = 1.6, WP_UP = 0.30;
+  function pip(pt, loop) {
+    let c = false;
+    for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+      const [xi, zi] = loop[i], [xj, zj] = loop[j];
+      if (((zi > pt[1]) !== (zj > pt[1])) && (pt[0] < (xj - xi) * (pt[1] - zi) / (zj - zi) + xi)) c = !c;
+    }
+    return c;
+  }
+  function indoorElevAt(x, z) {
+    for (const sg of D.slabs) {
+      if (sg.Status !== 'INDOOR') continue;
+      for (const pl of (sg.Polys || [])) if (pip([x, z], pl.o)) return evalSlabY(sg.Sid, x, z);
+    }
+    return null;
+  }
+  function rebuildF1Walls() {
+    while (grpF1Wall.children.length) grpF1Wall.remove(grpF1Wall.children[0]);
+    const wallMat = makeMat({ color: 0xc9ccd2, roughness: 0.9, metalness: 0.0, transparent: true, opacity: 0.9 });
+    const wpMat = makeMat({ color: 0x2b2f36, roughness: 0.35, metalness: 0.1 });
+    const edgeMat = makeLineMat(0x5b6270, 0.6);
+    const L = D.bldgLoop, n = L.length;
+    for (let i = 0; i < n; i++) {
+      const a = L[i], b = L[(i + 1) % n];
+      const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
+      if (len < 0.05) continue;
+      const ux = dx / len, uz = dz / len;
+      let nx = -uz, nz = ux;                       // 試算內側法向
+      const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+      if (!pip([mx + nx * 0.3, mz + nz * 0.3], L)) { nx = -nx; nz = -nz; }
+      let e = indoorElevAt(mx + nx * 0.6, mz + nz * 0.6);
+      if (e === null) e = 1.35;
+      const y0 = toWorldY(e), yW = toWorldY(e + F1_WALL_H), yB = toWorldY(e + WP_UP);
+      const ang = Math.atan2(dz, dx);
+      // 牆體（往室內側偏 t/2，長度加 t 讓轉角接合）
+      const wg = new THREE.BoxGeometry(len + F1_WALL_T, yW - y0, F1_WALL_T);
+      const wm = new THREE.Mesh(wg, wallMat);
+      wm.position.set(mx + nx * F1_WALL_T / 2, (y0 + yW) / 2, mz + nz * F1_WALL_T / 2);
+      wm.rotation.y = -ang;
+      wm.userData = { type: 'f1wall', elev: e };
+      grpF1Wall.add(wm);
+      const el = new THREE.LineSegments(new THREE.EdgesGeometry(wg), edgeMat);
+      el.position.copy(wm.position); el.rotation.copy(wm.rotation); grpF1Wall.add(el);
+      // 外側聚脲上翻色帶
+      const bg = new THREE.BoxGeometry(len + 0.06, yB - y0, 0.04);
+      const bm = new THREE.Mesh(bg, wpMat);
+      bm.position.set(mx - nx * 0.02, (y0 + yB) / 2, mz - nz * 0.02);
+      bm.rotation.y = -ang;
+      grpF1Wall.add(bm);
+    }
+  }
+
   // ===== 13. INITIALIZE, URL QUERY PARAMS & ANIMATE =====
   buildBasement();
   buildRamps();
@@ -1195,6 +1252,7 @@
   rebuildInterfaces();
   rebuildLabels();
   buildContextLayers();
+  rebuildF1Walls();
   buildLegends();
   updateClipPlanes();
   grpIfaces.visible = document.getElementById('cIfaces').checked;
