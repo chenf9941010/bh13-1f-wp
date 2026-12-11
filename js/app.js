@@ -1,44 +1,58 @@
-/* BH13 1F 結構高程定案版 × 一次版防水施作介面 — Three.js 3D 簡報檢討引擎 */
+/* BH13 Revit IFC 實模 × 景觀一次版＆車道防水檢討 — Three.js 3D 簡報檢討引擎 */
 (function () {
   'use strict';
 
   const D = window.BH13_DATA;
-  if (!D) { alert('找不到 BH13 3D 資料檔 data/bh13_3d_data.js'); return; }
+  const IFC = window.BH13_IFC;
+  if (!D || !IFC) { alert('找不到 BH13 3D 資料檔 (data/bh13_3d_data.js 或 data/bh13_ifc_mesh.js)'); return; }
 
-  // ===== 1. ELEVATION & WATERPROOFING METADATA (Vivid high-saturation hues unified 1-to-1 with 2D S207 CAD Plan!) =====
+  // ===== 1. ELEVATION, WATERPROOFING & RAMP METADATA =====
   const ELEV_META = {
-    'GL+135':      { label: 'GL. +135',         color: '#ff1e7a', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.35, desc: 'A/B 棟南側、曲線大廳及西南 BC-0 梁頂（10/29定案修正）；南側室外段與室內零高差須設止水墩！' },
-    'GL+130':      { label: 'GL. +130',         color: '#e52222', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.30, desc: 'B 棟東側店舖 6 及東南外緣區；與東南 GL.+0 落差達 130 cm。' },
-    'GL+100':      { label: 'GL. +100',         color: '#ff521b', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.00, desc: 'B 棟北側店舖 3／店舖 5 樓板；與北側中庭 GL.-30 落差達 130 cm。' },
-    'GL+95':       { label: 'GL. +95 (BA-3)',   color: '#f57c00', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.95, desc: 'B 棟北側 A 軸 BA-3 梁頂增築；與北側 GL.-30 落差 125 cm。' },
-    'GL+55':       { label: 'GL. +55',          color: '#ffd000', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.55, desc: 'A 棟北側店舖 1／店舖 2 樓板；與中庭 GL.-30 落差 85 cm。' },
-    'GL+50':       { label: 'GL. +50 (BA-2)',   color: '#c6e600', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.50, desc: 'A 棟北側 A 軸 BA-2 梁頂增築；與北側 GL.-30 落差 80 cm。' },
-    'GL+45':       { label: 'GL. +45',          color: '#76d41c', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.45, desc: 'A 棟西北側管理員室／防災中心樓板；與 GL.-30 落差 75 cm。' },
-    'GL+45~+135':  { label: '斜版 +45~+135',    color: '#ff3db4', wpColor: '#0096c7', indoorColor: '#8e95a0', y: 0.90, sloped: true, desc: 'A 棟西側順平斜板（北低 +45 至南高 +135）。' },
-    'GL-30':       { label: 'GL. -30',          color: '#1e88e5', wpColor: '#0066dd', indoorColor: '#8e95a0', y: -0.30, desc: '中央中庭廣場＋北側帶狀最大深降版區（757.62 m²），全區必做一次版聚脲防水；與 A/B 棟 +135 垂直落差高達 165 cm！' },
-    'GL+90':       { label: 'GL. +90',          color: '#ff9500', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.90, desc: '中庭南緣過渡帶＆東南角 b2 弧形梁南側區；與 GL.-30 落差 120 cm、與東南 GL.+0 落差 90 cm（弧形降版梁）。' },
-    'GL+0':        { label: 'GL. +0',           color: '#00d4eb', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.00, desc: '西北車道前鋪面、東南茶亭北半及最南緣帶（170.89 m²），全區必做一次版聚脲防水。' },
-    'GL+15':       { label: 'GL. +15 (樹穴)',    color: '#00e676', wpColor: '#00a8ff', indoorColor: '#8e95a0', y: 0.15, desc: '南中庭兩處降版深樹穴（14.93 m²），緊鄰室內曲線大廳 GL.+135，高差 120 cm 為全案最高漏水風險熱區！' },
-    'GL+30':       { label: 'GL. +30 (梁頂)',    color: '#00bfa5', wpColor: '#0096c7', indoorColor: '#8e95a0', y: 0.30, desc: '西北車道前及西南南緣梁頂高程（13.49 m²）。' },
-    'GL+85~+30':   { label: '斜版 +85~+30',     color: '#9c1de7', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.575, sloped: true, desc: '西南角大地曼陀羅順平斜版（北 +85 斜降至南 +30，117.68 m²）；北鄰 BC-0(+135)、西鄰 WB3(+125/+145) 反梁。' },
-    'GL+168~+25':  { label: '斜版 +168~+25',    color: '#a15c38', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.965, sloped: true, desc: '東南角機車道頂板出地面順平斜版（28.26 m²），北高 +168 斜降至南 +25。' },
-    'SLOPE_BEAM':  { label: '斜樑頂 (G1/G8/WB3)', color: '#3f51f5', wpColor: '#0088cc', indoorColor: '#8e95a0', y: 0.80, sloped: true, desc: '配合西南／東南斜版之順平斜梁頂面（19.28 m²）。' },
-    'GL+125':      { label: 'GL. +125 (WB3斜段)', color: '#c2005c', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.25, desc: '★10/29定案版修正：西南斜角外牆 WB3 擋土反梁（7.24 m²），一次版防水須上翻至 +125 梁頂並向外牆下翻收頭。' },
-    'GL+145':      { label: 'GL. +145 (WB3西段)', color: '#9e0046', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.45, desc: '★10/29定案版修正：西南西側外牆 WB3 擋土反梁（3.24 m²），與斜版落差達 60~115 cm。' },
-    'GL+232':      { label: 'GL. +232 (BC-9反梁)', color: '#9e0046', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 2.32, desc: '東南角 BC-9 結構反梁（3.84 m²），高於相鄰斜版 64~207 cm。' },
-    'RAMP':        { label: '車道斜坡 (RS1/1SD)', color: '#607d8b', wpColor: '#f59e0b', indoorColor: '#f59e0b', y: 0.00, sloped: true, desc: '西側汽車道：入口截水溝／防水閘門 +33，1/9 往南下坡（A303 車道剖面 2026/04/02）；東側機車道：A 軸防水閘門 +132，往南下坡至 −230 後轉向下 B1 −400（L-L 剖面＋機車坡道剖面 2026/11/25，坡度依比例量測約 1/7）。合計 247.55 m²，是否施作聚脲防水待 RFI 確認。' }
+    'GL+135':      { label: 'GL. +135',           color: '#ff1e7a', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.35, desc: 'A/B 棟南側、曲線大廳樓板；南側室外段與室內零高差須設一次澆置 RC 止水墩(高≥20cm)！' },
+    'GL+130':      { label: 'GL. +130',           color: '#e52222', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.30, desc: 'B 棟東側店舖 6 及東南外緣區；與東南 GL.+0 落差達 130 cm。' },
+    'GL+100':      { label: 'GL. +100',           color: '#ff521b', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.00, desc: 'B 棟北側店舖 3／店舖 5 樓板；與北側中庭 GL.-30 落差達 130 cm。' },
+    'GL+95':       { label: 'GL. +95 (BA-3)',     color: '#f57c00', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.95, desc: 'B 棟北側 A 軸 BA-3 梁頂增築；與北側 GL.-30 落差 125 cm。' },
+    'GL+55':       { label: 'GL. +55',            color: '#ffd000', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.55, desc: 'A 棟北側店舖 1／店舖 2 樓板；與中庭 GL.-30 落差 85 cm。' },
+    'GL+50':       { label: 'GL. +50 (BA-2)',     color: '#c6e600', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.50, desc: 'A 棟北側 A 軸 BA-2 梁頂增築；與北側 GL.-30 落差 80 cm。' },
+    'GL+45':       { label: 'GL. +45',            color: '#76d41c', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.45, desc: 'A 棟西北側管理員室／防災中心樓板；與 GL.-30 落差 75 cm。' },
+    'GL+45~+135':  { label: '斜版 +45~+135',      color: '#ff3db4', wpColor: '#0096c7', indoorColor: '#8e95a0', y: 0.90, sloped: true, desc: 'A 棟西側順平斜板與室外梯（Revit 實模 +25~+135，28.07 m²）。' },
+    'GL-30':       { label: 'GL. -30',            color: '#1e88e5', wpColor: '#0066dd', indoorColor: '#8e95a0', y: -0.30, desc: '中央中庭廣場＋北側帶狀最大深降版區（S207 室外 757.62 m²），全區必做一次版聚脲防水；與 A/B 棟 +135 垂直落差達 165 cm！' },
+    'GL+90':       { label: 'GL. +90',            color: '#ff9500', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.90, desc: '中庭南緣過渡帶＆東南角 b2 弧形梁南側區；與 GL.-30 落差 120 cm、與東南 GL.+0 落差 90 cm。' },
+    'GL+0':        { label: 'GL. +0',             color: '#00d4eb', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.00, desc: '西北汽車道前鋪面、東南茶亭北半及最南緣帶（S207 室外 170.89 m²），全區必做一次版聚脲防水。' },
+    'GL+15':       { label: 'GL. +15 (樹穴)',      color: '#00e676', wpColor: '#00a8ff', indoorColor: '#8e95a0', y: 0.15, desc: '南中庭兩處降版深樹穴（Revit 實模 20.18 m² / 室外淨面積 14.93 m²），緊鄰室內曲線大廳 GL.+135，高差 120 cm 為全案最高漏水風險熱區！' },
+    'GL+30':       { label: 'GL. +30 (梁頂)',      color: '#00bfa5', wpColor: '#0096c7', indoorColor: '#8e95a0', y: 0.30, desc: '西北車道前及西南南緣梁頂高程（13.49 m²）。' },
+    'GL+85~+30':   { label: '西南斜版 +85/+118~+30', color: '#9c1de7', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.65, sloped: true, desc: '西南角景觀順平斜版（Revit 實模 108.91 m²，覆蓋於西側汽車道轉彎段上方；北鄰 BC-0 梁 +155/+194.5、西鄰 WB3 反梁 +125/+145）。' },
+    'GL+168~+25':  { label: '機車道頂板 +168~+25', color: '#a15c38', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.965, sloped: true, desc: '東南角機車道出地面頂板斜版（Revit 實模 27.78 m²，北高 +168 斜降至南 +25/0），上方屬 1F 一次版聚脲防水區，須上翻至 BC-9 (+232) 與兩側斜梁收頭！' },
+    'SLOPE_BEAM':  { label: '斜樑頂 (G1/G8/WB3)',  color: '#3f51f5', wpColor: '#0088cc', indoorColor: '#8e95a0', y: 0.80, sloped: true, desc: '配合西南／東南斜版之順平斜梁頂面。' },
+    'GL+125':      { label: 'GL. +125 (WB3斜段)',  color: '#c2005c', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.25, desc: '西南斜角外牆 WB3 擋土反梁（Revit 實模頂高 +125 cm），一次版防水須上翻至 +125 梁頂並向外牆下翻收頭。' },
+    'GL+145':      { label: 'GL. +145 (WB3西段)',  color: '#9e0046', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.45, desc: '西南西側外牆 WB3 擋土反梁（Revit 實模頂高 +145 cm），與斜版落差達 60~115 cm。' },
+    'GL+232':      { label: 'GL. +232 (BC-9反梁)', color: '#9e0046', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 2.32, desc: '東南角 BC-9 結構反梁（Revit 實模頂高 +232 cm），緊鄰機車道頂板北緣。' },
+    'RAMP':        { label: '車道斜坡 (S207範圍)', color: '#607d8b', wpColor: '#f59e0b', indoorColor: '#f59e0b', y: 0.00, sloped: true, desc: 'S207 平面對應車道範圍（247.55 m²）；真實 3D 斜面積詳見 Revit 實模汽車道 (447.55 m²) 與機車道 (201.15 m²)。' }
   };
 
   const IFACE_META = {
-    'WP1_介面_超高落差立面_100至232cm': { name: '超高落差立面 (100~232cm)', color: '#ff2222', len: '139.04 m', area: '162.55 m²', desc: '中庭 165cm、中庭南 120cm、樹穴 120cm、B棟北 125~130cm、BC-0 50~105cm、WB3(+145)。立面滿噴聚脲＋陰陽角R角補強。' },
+    'WP1_介面_超高落差立面_100至232cm': { name: '超高落差立面 (100~232cm)', color: '#ff2222', len: '139.04 m', area: '162.55 m²', desc: '中庭 165cm、中庭南 120cm、樹穴 120cm、B棟北 125~130cm、BC-0、WB3(+145)。立面滿噴聚脲＋陰陽角R角補強。' },
     'WP1_介面_中高落差立面_50至95cm':   { name: '中高落差立面 (50~95cm)',   color: '#ff8800', len: '66.22 m',  area: '45.36 m²',  desc: '東南 b2 弧形梁 90cm、A棟北 BA-2 80cm、西南 WB3(+125) 40~95cm。' },
     'WP1_介面_低落差與梁頂_15至45cm':   { name: '低落差與梁頂 (15~45cm)',   color: '#b43cff', len: '27.85 m',  area: '8.79 m²',   desc: '西北 GL.+0↔+30 梁頂、GL.-30↔+0、中庭南 +90↔+135。' },
     'WP1_介面_同高程室內外止水界線':    { name: '同高程室內外零落差 (止水墩)', color: '#ff2d78', len: '351.20 m', area: '105.36 m²', desc: '★最易漏水盲點！南側 GL.+135 達 160.65m 室內外零高差，外牆線必一次澆置 RC 止水墩(高≥20cm)＋上翻 30cm。' },
     'WP1_介面_B1F外牆下翻收頭線':       { name: 'B1F 外牆下翻 50cm 收頭',    color: '#00b4d8', len: '205.06 m', area: '102.53 m²', desc: '對原土層外牆邊界（北側 WB2 71.97m 跨騎 5 座花台），一次版聚脲須垂直下翻外牆 ≥50cm＋壓條保護板。' },
-    'WP1_介面_車道與斜坡交界線':        { name: '車道與斜坡交界 (收頭30cm)',  color: '#ffd000', len: '57.35 m',  area: '17.21 m²',  desc: '西汽車道與東機車道側壁／截水溝交界，待 RFI 確認收頭工法。' }
+    'WP1_介面_車道與斜坡交界線':        { name: '車道與斜坡交界 (收頭30cm)',  color: '#ffd000', len: '57.35 m',  area: '17.21 m²',  desc: '西汽車道與東機車道側壁／截水溝交界，須確認上翻收頭與排水工法。' }
   };
 
-  // True 3D elevation evaluator matching S207 coordinates (tx, tz in meters relative to CX=60.95, CY=49.90)
+  const RAMP_META = {
+    'ramp_car_1f_entry':     { name: '西汽車道 1F 入口＋頂蓋下段', color: '#ff9500', elev: 'GL+28 → -256 cm', wp: '車道防水重點（待RFI）', src: 'IFC #76571', fly: [[-56, 14, -22], [-37, -1.5, -2]], desc: '西側汽車道北端自 1F 截水溝 (GL+28) 往南下坡至 BC-0 軸線，頂部 3.1m 為露天入口、中段受 4 階頂蓋遮蔽；風雨與車輛帶水集中區，須確認車道面防水層與止滑耐磨層介面。' },
+    'ramp_car_1f_curve':     { name: '西汽車道 西南轉彎→B1F 段',   color: '#eab308', elev: '-132 → -400 cm',  wp: '地下車道段＋施工縫止水', src: 'IFC #76571', fly: [[-54, 10, 34], [-32, -3.0, 9]], desc: '穿過 BC-0 後於西南角景觀斜版下方弧形轉彎東行降至 B1FL (-400)，銜接 B1F 截水溝 (#72782)；上方即西南角景觀斜版一次版防水區，雙重防漏重點。' },
+    'ramp_car_canopy_slabs': { name: '西汽車道 4 階式頂蓋版面',     color: '#c026d3', elev: '+194.5 ~ +444.5 cm', wp: '露天頂蓋必做防水', src: 'IFC #79912~79981', fly: [[-58, 12, 6], [-40, 3.0, -1]], desc: '西汽車道上方 4 階階梯式 30cm RC 頂蓋（+194.5 / +264.5 / +334.5 / +444.5 cm，水平頂面 81.89 m²），全區直接露天淋雨，須施作屋面級防水＋滴水線收頭。' },
+    'ramp_car_canopy_walls': { name: '西汽車道 階梯擋牆 (40cm)',    color: '#e879f9', elev: '+194.5 ~ +584.5 cm', wp: '階梯立面防水上翻', src: 'IFC #80026~80118', fly: [[-58, 12, 6], [-40, 3.5, -1]], desc: '連接 4 階頂蓋之 5 道 40cm 厚 RC 階梯垂直立面牆（高 40~80cm），陰陽角必做 R 角補強＋防水滿刷上翻，防止台階施工縫滲水滴入汽車道。' },
+    'drain_1f':              { name: '1F 汽車道入口截水溝',         color: '#00f0ff', elev: 'GL-47.8 ~ +20.2 cm', wp: '截水溝槽體防水連續', src: 'IFC #76596', fly: [[-48, 9, -22], [-37.5, -0.2, -11.4]], desc: '真實 IFC 1F 車道截水溝（寬約 11.20 m × 溝深 68 cm），位於北側 GL+0 景觀鋪面與汽車道入口 GL+28 交界，截水溝內壁及與 1F 一次版聚脲接縫須連續施作防倒灌。' },
+    'drain_b1f':             { name: 'B1F 汽車道底部截水溝',        color: '#22d3ee', elev: '-445.0 ~ -427.3 cm', wp: '底溝防水與集水坑銜接', src: 'IFC #72782', fly: [[-30, 4, 24], [-19.2, -4.3, 10]], desc: '真實 IFC B1F 汽車道底部截水溝（長 8.92 m），承接 1F→B1F 車道匯集之雨水與洗車水，槽底與 B1F 地坪交界須注意施工縫止水。' },
+    'ramp_scooter_1f_open':  { name: '東機車道 露天北段 (+130↘-150)', color: '#10b981', elev: 'GL+130 → -150 cm', wp: '★露天坡道優先防水', src: 'IFC #55333', fly: [[62, 14, -14], [40.5, 0.0, -2]], desc: '東側機車道自 A 軸入口 (GL+130) 往南直降段（長約 21 m，頂面積 106.28 m²），於 BC-9 (+232) 以北完全露天無頂蓋！雨水直接落於坡道面，坡面防水與東西兩側壁上翻 ≥30cm 為關鍵檢討項。' },
+    'ramp_scooter_1f_under': { name: '東機車道 東南轉彎→B1F 段',     color: '#06b6d4', elev: '-150 → -400 cm',  wp: '頂板遮蔽＋地下轉彎段', src: 'IFC #55333 (20段)', fly: [[58, 10, 26], [35.0, -2.5, 12]], desc: '穿過 BC-9 後進入東南角頂板斜版下方，沿圓弧 90° 轉向西側降至 B1FL (-400)（頂面積 94.88 m²）；上方頂板斜版防水攸關本段是否滲漏。' },
+    'ramp_scooter_curb':     { name: '機車道頂板 (+168~+25)＋BC-9/斜梁', color: '#ff453a', elev: '+0 ~ +232 cm', wp: '景觀一次版聚脲＋反梁上翻', src: 'IFC #66630/#72569', fly: [[58, 12, 20], [41.0, 1.2, 9]], desc: '東南角機車道頂板斜版 (27.78 m²)＋北緣 BC-9 反梁 (+232 cm)＋西斜梁 (+222 cm)＋東斜梁 (+168 cm)，一次版聚脲防水須完整上翻至三側反梁頂面收頭！' },
+    'ramp_car_b2b5':         { name: 'B2F～B5F 地下迴轉汽車道',      color: '#64748b', elev: '-410 → -1790 cm', wp: '地下室車道結構參考', src: 'IFC 4層×53段', fly: [[-54, 4, 34], [-24, -11, 9]], desc: '真實 Revit B1F→B5F 四層雙向迴轉車道（212 分段，總斜面積 769.91 m²），供立體對位檢視車道開口、連續壁與地下室結構關聯。' }
+  };
+
+  // True 3D elevation evaluator for S207 overlay polygons
   function evalSlabY(sid, tx, tz) {
     const xmm = tx * 1000.0 + 60950.0;
     const ymm = -tz * 1000.0 + 49900.0;
@@ -55,18 +69,15 @@
       return 0.25 + 1.43 * t;
     }
     if (sid === 'RAMP') {
-      // 汽車道 (west): crest +0.33 at north edge (tz = -12.4), falls 1/9 southward (A303 2026/04/02)
-      if (tx < 0) return 0.33 - Math.max(0, tz + 12.4) / 9.0;
-      // 機車道 (east): +1.32 flood-gate crest at grid A (tz = -12.65) → -2.30 at tz = +11.63 (L-L, scaled; 11/26 section -230)
-      const t = Math.max(0, Math.min(1, (tz + 12.65) / 24.28));
-      return 1.32 - 3.62 * t;
+      if (tx < 0) return 0.28 - Math.max(0, tz + 11.29) * 0.14;
+      const t = Math.max(0, Math.min(1, (tz + 12.75) / 21.07));
+      return 1.30 - 2.80 * t;
     }
     if (sid === 'SLOPE_BEAM') {
       if (xmm < 50000) {
         const t = Math.max(0, Math.min(1, (ymm - 34500.0) / 9800.0));
         return 0.30 + 0.55 * t;
       } else {
-        // East slope beams stick out above the +168 scooter-ramp roof slab: west beam +223, east beam +228 at north end (機車坡道剖面 2026/11/25)
         const t = Math.max(0, Math.min(1, (ymm - 35350.0) / 9000.0));
         return 0.25 + 1.43 * t + (tx < 41.5 ? 0.55 : 0.60);
       }
@@ -88,64 +99,69 @@
   scene.background = new THREE.Color('#000000');
 
   const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.2, 600);
-  camera.position.set(-72, 52, 68);
+  camera.position.set(-74, 48, 66);
 
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
-  controls.target.set(4, -5, 0);
-  controls.maxDistance = 260;
-  controls.minDistance = 6;
+  controls.target.set(2, -5.5, 0);
+  controls.maxDistance = 280;
+  controls.minDistance = 5;
 
-  // Crisp Architectural Studio Lighting (keeps vibrant colors saturated without washing out!)
-  scene.add(new THREE.AmbientLight(0xffffff, 0.50));
-  const hemi = new THREE.HemisphereLight(0xf5f9ff, 0x262b36, 0.34);
-  scene.add(hemi);
-  const dir1 = new THREE.DirectionalLight(0xffffff, 0.56);
+  // Crisp Architectural Studio Lighting
+  scene.add(new THREE.AmbientLight(0xffffff, 0.54));
+  scene.add(new THREE.HemisphereLight(0xf5f9ff, 0x262b36, 0.36));
+  const dir1 = new THREE.DirectionalLight(0xffffff, 0.58);
   dir1.position.set(55, 95, 65);
   scene.add(dir1);
-  const dir2 = new THREE.DirectionalLight(0xdbeafe, 0.28);
+  const dir2 = new THREE.DirectionalLight(0xdbeafe, 0.30);
   dir2.position.set(-70, 50, -50);
   scene.add(dir2);
 
   // 5 Live Clipping Planes (XMin, XMax, ZMin, ZMax, YMax)
   const clipPlanes = [
-    new THREE.Plane(new THREE.Vector3(1, 0, 0), 46),   // x >= -46
-    new THREE.Plane(new THREE.Vector3(-1, 0, 0), 46),  // x <= 46
-    new THREE.Plane(new THREE.Vector3(0, 0, 1), 26),   // z >= -26
-    new THREE.Plane(new THREE.Vector3(0, 0, -1), 22),  // z <= 22
-    new THREE.Plane(new THREE.Vector3(0, -1, 0), 8)    // y <= 8
+    new THREE.Plane(new THREE.Vector3(1, 0, 0), 46),
+    new THREE.Plane(new THREE.Vector3(-1, 0, 0), 46),
+    new THREE.Plane(new THREE.Vector3(0, 0, 1), 26),
+    new THREE.Plane(new THREE.Vector3(0, 0, -1), 22),
+    new THREE.Plane(new THREE.Vector3(0, -1, 0), 7)
   ];
 
   // State
-  let currentMode = 'elev'; // 'elev' | 'wp' | 'iface'
-  let zScale = 1.5;
+  let currentMode = 'elev'; // 'elev' | 'wp' | 'iface' | 'ramp'
+  let zScale = 1.0;         // Default 1.0x = exact 1:1 Revit scale!
   let isolatedElev = null;
   const ifaceVisible = {};
   Object.keys(IFACE_META).forEach(k => ifaceVisible[k] = true);
+  const rampVisible = {};
+  Object.keys(RAMP_META).forEach(k => rampVisible[k] = true);
 
-  // Anchor GL.-30 cleanly at y = -0.30 m (bottom at Y_BASE = -0.72 m) so Z-exaggeration lifts higher slabs
-  // without pushing GL.-30 into the basement diaphragm wall, while keeping dZ = (y2 - y1) / zScale exact!
   const BASE_ELEV = -0.30;
-  const Y_BASE = -0.72;
   function toWorldY(elevM) {
+    if (zScale === 1.0 || elevM <= BASE_ELEV) return elevM;
     return BASE_ELEV + (elevM - BASE_ELEV) * zScale;
   }
 
   // Root Groups
-  const grpBase = new THREE.Group();
-  const grpRamps = new THREE.Group();
-  const grpSlabs = new THREE.Group();
-  const grpIfaces = new THREE.Group();
-  const grpLabels = new THREE.Group();
-  const grpSoil = new THREE.Group();
-  const grpBldgLine = new THREE.Group();
-  const grpF1Wall = new THREE.Group();
-  const grpGrids = new THREE.Group();
-  const grpMeasure = new THREE.Group();
-  scene.add(grpBase, grpRamps, grpSlabs, grpIfaces, grpLabels, grpSoil, grpBldgLine, grpF1Wall, grpGrids, grpMeasure);
+  const grpBase        = new THREE.Group(); // Real IFC BBS + B5F..B1F slabs, beams, cols, walls + B2~B5 ramps
+  const grpIfc1F       = new THREE.Group(); // Real IFC 1F slabs (by elev) + 1F beams + 1F 增築梁
+  const grpF1Cols      = new THREE.Group(); // Real IFC 1F columns
+  const grpCarRamp     = new THREE.Group(); // Real IFC West Car Ramp 1F->B1F + drains + 4-step canopy + ramp walls
+  const grpScooterRamp = new THREE.Group(); // Real IFC East Scooter Ramp 1F->B1F + sloped roof + BC-9/slope beams
+  const grpClearance   = new THREE.Group(); // Optional 2.2m headroom clearance envelope (#79178)
+  const grpSlabs       = new THREE.Group(); // S207 + A107 1F indoor/outdoor WP overlay polygons
+  const grpIfaces      = new THREE.Group(); // 612 3D vertical WP interface ribbons
+  const grpLabels      = new THREE.Group(); // Flat surface-stamped 3D elevation labels
+  const grpSoil        = new THREE.Group(); // Original soil ring (1,255.46 m²)
+  const grpF1Wall      = new THREE.Group(); // A107 1F exterior wall + 30cm polyurea upturn band
+  const grpGrids       = new THREE.Group(); // Exact IFC structural grids (1~8, A~D)
+  const grpMeasure     = new THREE.Group();
+  scene.add(
+    grpBase, grpIfc1F, grpF1Cols, grpCarRamp, grpScooterRamp, grpClearance,
+    grpSlabs, grpIfaces, grpLabels, grpSoil, grpF1Wall, grpGrids, grpMeasure
+  );
 
-  // Helper: create clipped material
+  // Helpers
   function makeMat(opts) {
     return new THREE.MeshStandardMaterial(Object.assign({
       roughness: 0.62, metalness: 0.05,
@@ -157,240 +173,310 @@
     return new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity, clippingPlanes: clipPlanes });
   }
 
-  // ===== 3. BUILD BASEMENT STRUCTURE (B5F~B1F + DIAPHRAGM WALL RIBS + COLUMNS + HELICAL RAMPS) =====
-  function pointInPolyXZ(px, pz, poly) {
-    let ins = false;
-    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-      const xi = poly[i][0], zi = poly[i][1], xj = poly[j][0], zj = poly[j][1];
-      if (((zi > pz) !== (zj > pz)) && (px < (xj - xi) * (pz - zi) / (zj - zi) + xi)) ins = !ins;
-    }
-    return ins;
+  // Decode Base64 Int16 quantized positions from BH13_IFC into Float32Array (cached)
+  const rawPosCache = {};
+  function getRawPos(bucketKey) {
+    if (rawPosCache[bucketKey]) return rawPosCache[bucketKey];
+    const b = IFC.buckets[bucketKey];
+    if (!b || !b.b64) return null;
+    const bin = atob(b.b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const i16 = new Int16Array(bytes.buffer);
+    const f32 = new Float32Array(i16.length);
+    const sc = IFC.meta.scale || 0.002;
+    for (let i = 0; i < i16.length; i++) f32[i] = i16[i] * sc;
+    rawPosCache[bucketKey] = f32;
+    return f32;
   }
 
-  function buildBasement() {
-    const wallMat = makeMat({ color: 0x353941, roughness: 0.85, transparent: true, opacity: 0.32 });
-    const ribMat  = makeMat({ color: 0x868c96, roughness: 0.62 });
-    const ribEdge = makeLineMat(0xdce2ec, 0.48);
-    const slabMat = makeMat({ color: 0x9aa0aa, roughness: 0.68 });
-    const beamMat = makeMat({ color: 0x6f7580, roughness: 0.72 });
-    const colMat  = makeMat({ color: 0x5f6570, roughness: 0.70 });
-    const edgeMat = makeLineMat(0xe2e8f0, 0.52);
-
-    const b1f = D.b1fLoop; // array of [x, z]
-    const baseDepth = -18.5;
-    const topY = Y_BASE;
-
-    // Determine polygon winding in (x, z) so exterior normal ALWAYS points outward
-    let signedA2 = 0;
-    for (let i = 0; i < b1f.length; i++) {
-      const a = b1f[i], b = b1f[(i + 1) % b1f.length];
-      signedA2 += a[0] * b[1] - b[0] * a[1];
-    }
-    // For CCW in (x, z) (signedA2 > 0), right-hand normal (+dz, -dx) points outward; flip if CW
-    const outSign = signedA2 >= 0 ? 1 : -1;
-
-    // 3A. Diaphragm wall perimeter + bold vertical exterior ribs (Iconic Revit look from Images 1 & 2!)
-    for (let i = 0; i < b1f.length; i++) {
-      const p1 = b1f[i], p2 = b1f[(i + 1) % b1f.length];
-      const dx = p2[0] - p1[0], dz = p2[1] - p1[1];
-      const len = Math.hypot(dx, dz);
-      if (len < 0.15) continue;
-      const ang = Math.atan2(dz, dx);
-      const h = topY - baseDepth;
-      const mx = (p1[0] + p2[0]) * 0.5, mz = (p1[1] + p2[1]) * 0.5;
-      const nx = (dz / len) * outSign, nz = (-dx / len) * outSign;
-
-      // Subtle recessed diaphragm wall backing so B1F~B5F slabs peek cleanly between ribs (like Revit Images 1 & 2!)
-      const wGeo = new THREE.BoxGeometry(len, h, 0.25);
-      const wMesh = new THREE.Mesh(wGeo, wallMat);
-      wMesh.position.set(mx - nx * 0.15, (topY + baseDepth) * 0.5, mz - nz * 0.15);
-      wMesh.rotation.y = -ang;
-      grpBase.add(wMesh);
-
-      // Bold exterior diaphragm-wall panel ribs every 1.65 m
-      const nRibs = Math.max(1, Math.floor(len / 1.65));
-      for (let r = 0; r < nRibs; r++) {
-        const t = (r + 0.5) / nRibs;
-        const rx = p1[0] + dx * t, rz = p1[1] + dz * t;
-        const ribGeo = new THREE.BoxGeometry(0.92, h, 0.42);
-        const rib = new THREE.Mesh(ribGeo, ribMat);
-        rib.position.set(rx + nx * 0.18, (topY + baseDepth) * 0.5, rz + nz * 0.18);
-        rib.rotation.y = -ang;
-        grpBase.add(rib);
-        const re = new THREE.LineSegments(new THREE.EdgesGeometry(ribGeo), ribEdge);
-        re.position.copy(rib.position); re.rotation.copy(rib.rotation);
-        grpBase.add(re);
+  function makeIfcGeometry(bucketKey, applyZScale) {
+    const raw = getRawPos(bucketKey);
+    if (!raw) return null;
+    const arr = new Float32Array(raw.length);
+    if (applyZScale && zScale !== 1.0) {
+      for (let i = 0; i < raw.length; i += 3) {
+        arr[i]     = raw[i];
+        arr[i + 1] = toWorldY(raw[i + 1]);
+        arr[i + 2] = raw[i + 2];
       }
+    } else {
+      arr.set(raw);
     }
-
-    // 3B. Five basement floor slabs (B1F, B2F, B3F, B4F, B5F) with crisp edges
-    const bShape = new THREE.Shape();
-    b1f.forEach((p, idx) => { if (idx === 0) bShape.moveTo(p[0], -p[1]); else bShape.lineTo(p[0], -p[1]); });
-    bShape.closePath();
-
-    // Carve out west car-ramp stairwell hole strictly inside b1fLoop (world X: -42.2..-31.2, world Z: -10.5..+4.2)
-    const holeW = new THREE.Path();
-    holeW.moveTo(-42.2, 10.5); holeW.lineTo(-31.2, 10.5); holeW.lineTo(-31.2, -4.2); holeW.lineTo(-42.2, -4.2); holeW.closePath();
-    bShape.holes.push(holeW);
-
-    const floorYs = [-4.4, -8.0, -11.4, -14.8, -18.5];
-    const bSlabGeo = new THREE.ExtrudeGeometry(bShape, { depth: 0.35, bevelEnabled: false });
-    bSlabGeo.rotateX(-Math.PI / 2);
-    const bSlabEdgeGeo = new THREE.EdgesGeometry(bSlabGeo, 25);
-
-    floorYs.forEach((fy, idx) => {
-      const m = new THREE.Mesh(bSlabGeo, idx === 4 ? beamMat : slabMat);
-      m.position.y = fy;
-      grpBase.add(m);
-      const ed = new THREE.LineSegments(bSlabEdgeGeo, edgeMat);
-      ed.position.y = fy;
-      grpBase.add(ed);
-
-      // Clipped basement structural beam grid strictly inside b1fLoop (no protrusion past SW chamfer!)
-      D.gridsX.forEach(gx => {
-        const zStart = -17.0;
-        const zEnd = (gx.x < -36.5) ? 7.8 : (gx.x < 0 ? 15.0 : 17.0);
-        const lenZ = zEnd - zStart;
-        if (lenZ < 2) return;
-        const bg = new THREE.BoxGeometry(0.62, 0.72, lenZ);
-        const bm = new THREE.Mesh(bg, beamMat);
-        bm.position.set(gx.x, fy - 0.36, (zStart + zEnd) * 0.5);
-        grpBase.add(bm);
-      });
-      D.gridsZ.forEach(gz => {
-        const xStart = (gz.z > 9.0) ? -35.8 : -42.6;
-        const xEnd = (gz.z < -11.5) ? 39.6 : (gz.z < -0.9 ? 41.4 : 42.8);
-        const lenX = xEnd - xStart;
-        if (lenX < 2) return;
-        const bg = new THREE.BoxGeometry(lenX, 0.72, 0.62);
-        const bm = new THREE.Mesh(bg, beamMat);
-        bm.position.set((xStart + xEnd) * 0.5, fy - 0.36, gz.z);
-        grpBase.add(bm);
-      });
-    });
-
-    // 3C. Full-height structural columns (B5F -> underside of 1F deck Y_BASE), strictly inside b1fLoop!
-    const colH = topY - baseDepth;
-    const colGeo = new THREE.BoxGeometry(1.05, colH, 1.05);
-    const colEdge = new THREE.EdgesGeometry(colGeo);
-    D.gridsX.forEach(gx => {
-      D.gridsZ.forEach(gz => {
-        // Test all 4 corners of column footprint so no column pokes outside the SW chamfer
-        if (!pointInPolyXZ(gx.x - 0.55, gz.z - 0.55, b1f) || !pointInPolyXZ(gx.x + 0.55, gz.z + 0.55, b1f) ||
-            !pointInPolyXZ(gx.x - 0.55, gz.z + 0.55, b1f) || !pointInPolyXZ(gx.x + 0.55, gz.z - 0.55, b1f)) return;
-        const cm = new THREE.Mesh(colGeo, colMat);
-        cm.position.set(gx.x, baseDepth + colH * 0.5, gz.z);
-        grpBase.add(cm);
-        const ce = new THREE.LineSegments(colEdge, edgeMat);
-        ce.position.copy(cm.position);
-        grpBase.add(ce);
-      });
-    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    geo.computeVertexNormals();
+    return geo;
   }
 
-  // ===== 4. BUILD HELICAL WEST CAR RAMP & EAST SCOOTER RAMP (Matching Images 3 & 4!) =====
-  function buildRamps() {
-    // Underground ramp segments shown semi-transparent; 1F ramp surfaces are drawn as sloped RAMP slabs
-    const rampMat = makeMat({ color: 0x9aa0aa, roughness: 0.68, transparent: true, opacity: 0.45 });
-    const coreMat = makeMat({ color: 0x565b64, roughness: 0.75, transparent: true, opacity: 0.45 });
-    const edgeMat = makeLineMat(0xe5eaf2, 0.7);
+  // Tracked IFC mesh records for instant mode/isolation/ramp styling
+  const ifcBaseRecords = []; // { mesh, edges, mat, edgeMat, baseColor, baseOp, key }
+  const ifc1FRecords   = []; // { mesh, edges, mat, edgeMat, sid, key, isBeam, isBuildup, areaM2 }
+  const ifcRampRecords = []; // { mesh, edges, mat, edgeMat, key, parentGrp, meta, areaM2 }
 
-    // 4A. West Car Spiral Ramp (RS1/1SD: X = -43..-31, Z = -11..+6, spiraling down from 1F 0.0m to B5F -18.0m!)
-    const wCx = -36.8, wCz = -2.2, rIn = 2.4, rOut = 6.2;
-    const coreCyl = new THREE.Mesh(new THREE.CylinderGeometry(rIn, rIn, 18.0, 28), coreMat);
-    coreCyl.position.set(wCx, -9.2, wCz);
-    grpRamps.add(coreCyl);
-
-    const turns = 4.6, segs = 120, yTop = -2.70, yBot = -18.0; // starts below 1/9 straight ramp end (≈-2.4~-2.7 near grid D, A303)
-    const pos = [], idx = [];
-    for (let i = 0; i <= segs; i++) {
-      const f = i / segs;
-      const ang = -Math.PI * 0.5 + f * turns * Math.PI * 2;
-      const y = yTop + (yBot - yTop) * f;
-      const c = Math.cos(ang), s = Math.sin(ang);
-      // 4 vertices per cross-section: inner top, outer top, outer bot, inner bot
-      pos.push(wCx + c * rIn,  y,        wCz + s * rIn);
-      pos.push(wCx + c * rOut, y,        wCz + s * rOut);
-      pos.push(wCx + c * rOut, y - 0.35, wCz + s * rOut);
-      pos.push(wCx + c * rIn,  y - 0.35, wCz + s * rIn);
-      if (i < segs) {
-        const a = i * 4, b = (i + 1) * 4;
-        // top
-        idx.push(a, b, b + 1, a, b + 1, a + 1);
-        // outer side
-        idx.push(a + 1, b + 1, b + 2, a + 1, b + 2, a + 2);
-        // bottom
-        idx.push(a + 2, b + 2, b + 3, a + 2, b + 3, a + 3);
-        // inner side
-        idx.push(a + 3, b + 3, b, a + 3, b, a);
-      }
-    }
-    const rGeo = new THREE.BufferGeometry();
-    rGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    rGeo.setIndex(idx);
-    rGeo.computeVertexNormals();
-    grpRamps.add(new THREE.Mesh(rGeo, rampMat));
-    grpRamps.add(new THREE.LineSegments(new THREE.EdgesGeometry(rGeo, 18), edgeMat));
-
-    // 4B. East Scooter Ramp (1SD: strictly inside east B1F wall X <= 42.079, Z >= -11.83!)
-    // 機車道：1F 段為 RAMP 斜版 (+132 → -122 @ z=4.35)；以下為地下段（L-L：續下至 -230；11/26 剖面：轉向西沿 8→13 軸下至 B1 -400，平面位置示意）
-    const eX = 41.95, eW = 3.0;
-    const eSegs = [
-      { z1: 4.35, y1: -1.22, z2: 11.63, y2: -2.30 }
+  // ===== 3. BUILD REAL IFC BASEMENT (BBS + B5F..B1F + B2~B5 CAR RAMPS) =====
+  function buildIfcBasement() {
+    const specs = [
+      { key: 'base_bbs',         color: 0x5c6370, edge: 0x9aa4b2, edgeOp: 0.28, edgeAng: 30, op: 0.96, label: 'BBS 基礎大底 (-20.4m)' },
+      { key: 'base_slabs',       color: 0x8b929e, edge: 0xd0d7e2, edgeOp: 0.35, edgeAng: 28, op: 0.94, label: 'B5F～B1F 地下室結構樓板' },
+      { key: 'base_beams',       color: 0x6b7280, edge: 0xb8c0cc, edgeOp: 0.22, edgeAng: 35, op: 0.94, label: 'B5F～B1F 地下室結構大梁' },
+      { key: 'base_cols',        color: 0x59606c, edge: 0xcbd5e1, edgeOp: 0.32, edgeAng: 35, op: 0.96, label: 'BBS～B1F 地下室結構柱' },
+      { key: 'base_walls_lower', color: 0x4b525e, edge: 0x9aa4b2, edgeOp: 0.24, edgeAng: 32, op: 0.80, label: 'BBS～B5F 地下室牆體' },
+      { key: 'base_walls_b1',    color: 0x646c7a, edge: 0xcbd5e1, edgeOp: 0.32, edgeAng: 32, op: 0.85, label: 'B1F 結構牆體' }
     ];
-    eSegs.forEach(sg => {
-      const dz = sg.z2 - sg.z1, dy = sg.y2 - sg.y1;
-      const len = Math.hypot(dz, dy);
-      const slopeAng = Math.atan2(dy, dz);
-      const geo = new THREE.BoxGeometry(eW, 0.32, len);
-      const mesh = new THREE.Mesh(geo, rampMat);
-      mesh.position.set(eX, (sg.y1 + sg.y2) * 0.5, (sg.z1 + sg.z2) * 0.5);
-      mesh.rotation.x = -slopeAng;
-      grpRamps.add(mesh);
-      const ed = new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat);
-      ed.position.copy(mesh.position); ed.rotation.copy(mesh.rotation);
-      grpRamps.add(ed);
+
+    specs.forEach(sp => {
+      const geo = makeIfcGeometry(sp.key, false);
+      if (!geo) return;
+      const mat = makeMat({ color: sp.color, roughness: 0.72, transparent: true, opacity: sp.op });
+      const mesh = new THREE.Mesh(geo, mat);
+      const b = IFC.buckets[sp.key];
+      mesh.userData = {
+        type: 'ifc', key: sp.key, title: sp.label, tag: 'Revit 地下室實模', color: '#6b7280',
+        elev: `${(b.minY * 100).toFixed(0)} ~ ${(b.maxY * 100).toFixed(0)} cm`,
+        area: `${b.topArea.toFixed(1)} m² (${b.elems} 件)`,
+        wp: '地下結構參考', src: 'BH13_軀體_20260103.ifc',
+        desc: `真實 Revit 結構體（${b.elems} 件、${b.tris} 三角面），高程為真實 B5F(-17.6m)～B1F(-4.0m) 結構標高。`
+      };
+      grpBase.add(mesh);
+      const edgeMat = makeLineMat(sp.edge, sp.edgeOp);
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, sp.edgeAng), edgeMat);
+      grpBase.add(edges);
+      ifcBaseRecords.push({ mesh, edges, mat, edgeMat, baseColor: sp.color, baseOp: sp.op, baseEdgeOp: sp.edgeOp, key: sp.key });
     });
-    // Westward segment -230 → B1 -400 (13→8 軸, 11/26 section; z position schematic)
+
+    // B2F~B5F real car ramps inside grpBase (also controlled by rampLegend!)
     {
-      const x1 = 40.42, x2 = 25.3, y1 = -2.30, y2 = -4.00, zc = 13.0;
-      const len = Math.hypot(x1 - x2, y1 - y2);
-      const geo = new THREE.BoxGeometry(len, 0.32, eW);
-      const mesh = new THREE.Mesh(geo, rampMat);
-      mesh.position.set((x1 + x2) * 0.5, (y1 + y2) * 0.5, zc);
-      mesh.rotation.z = Math.atan2(y1 - y2, x1 - x2);
-      grpRamps.add(mesh);
-      const ed = new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat);
-      ed.position.copy(mesh.position); ed.rotation.copy(mesh.rotation);
-      grpRamps.add(ed);
+      const key = 'ramp_car_b2b5';
+      const geo = makeIfcGeometry(key, false);
+      if (geo) {
+        const meta = RAMP_META[key];
+        const b = IFC.buckets[key];
+        const mat = makeMat({ color: 0x9ca3af, roughness: 0.58, transparent: true, opacity: 0.92 });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.userData = { type: 'ramp', key, meta, areaM2: b.topArea };
+        grpBase.add(mesh);
+        const edgeMat = makeLineMat(0xe2e8f0, 0.55);
+        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 22), edgeMat);
+        grpBase.add(edges);
+        ifcRampRecords.push({ mesh, edges, mat, edgeMat, key, parentGrp: grpBase, meta, areaM2: b.topArea, elevColor: 0x9ca3af });
+      }
+    }
+
+    // Subtle B1F excavation perimeter dashed line at GL-30
+    const b1Pts = D.b1fLoop.concat([D.b1fLoop[0]]).map(p => new THREE.Vector3(p[0], -0.32, p[1]));
+    grpBase.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(b1Pts), makeLineMat(0x64748b, 0.5)));
+  }
+
+  // ===== 4. BUILD REAL IFC 1F STRUCTURE (SLABS BY ELEVATION + BEAMS + 增築梁 + COLS) =====
+  function rebuildIfc1F() {
+    while (grpIfc1F.children.length) grpIfc1F.remove(grpIfc1F.children[0]);
+    while (grpF1Cols.children.length) grpF1Cols.remove(grpF1Cols.children[0]);
+    ifc1FRecords.length = 0;
+
+    // 4A. Real IFC 1F slabs per elevation bucket
+    Object.keys(IFC.buckets).forEach(key => {
+      if (!key.startsWith('f1_slab_')) return;
+      const sid = key.replace('f1_slab_', '');
+      // Skip scooter roof slab here — built inside grpScooterRamp so it toggles with East Scooter Ramp!
+      if (sid === 'GL+168~+25') return;
+      const geo = makeIfcGeometry(key, true);
+      if (!geo) return;
+      const meta = ELEV_META[sid] || { label: sid, color: '#aaaaaa', wpColor: '#0077e6', y: 0, desc: '' };
+      const b = IFC.buckets[key];
+      const isTreePit = (sid === 'GL+15');
+      const mat = makeMat({
+        color: meta.color, roughness: 0.46, metalness: 0.04, transparent: true, opacity: 0.96,
+        emissive: isTreePit ? '#2ecc71' : '#000000', emissiveIntensity: isTreePit ? 0.25 : 0
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.userData = { type: 'ifc1f_slab', sid, key, areaM2: b.topArea, elems: b.elems, minY: b.minY, maxY: b.maxY, meta };
+      grpIfc1F.add(mesh);
+
+      const edgeMat = makeLineMat(0xffffff, 0.72);
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 22), edgeMat);
+      grpIfc1F.add(edges);
+      ifc1FRecords.push({ mesh, edges, mat, edgeMat, sid, key, isBeam: false, isBuildup: false, areaM2: b.topArea, meta });
+    });
+
+    // 4B. Real IFC 1F structural beams
+    {
+      const geo = makeIfcGeometry('f1_beams', true);
+      if (geo) {
+        const b = IFC.buckets['f1_beams'];
+        const mat = makeMat({ color: 0xb0b8c5, roughness: 0.62, transparent: true, opacity: 0.96 });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.userData = {
+          type: 'ifc', key: 'f1_beams', title: '1F 結構大梁與反梁 (Revit 實模)', tag: '1F 結構梁', color: '#64748b',
+          elev: `${(b.minY * 100).toFixed(0)} ~ ${(b.maxY * 100).toFixed(0)} cm`,
+          area: `${b.topArea.toFixed(1)} m² (${b.elems} 支)`,
+          wp: '梁頂隨相鄰降版施作防水', src: 'BH13_軀體_20260103.ifc',
+          desc: '包含全案 1F 結構主次梁、西南 WB3 (+125/+145) 擋土反梁與 BC-0 (+155) 梁；梁頂與降版側壁高差即一次版防水立面施作處。'
+        };
+        grpIfc1F.add(mesh);
+        const edgeMat = makeLineMat(0xe2e8f0, 0.45);
+        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 28), edgeMat);
+        grpIfc1F.add(edges);
+        ifc1FRecords.push({ mesh, edges, mat, edgeMat, sid: 'BEAM', key: 'f1_beams', isBeam: true, isBuildup: false, areaM2: b.topArea });
+      }
+    }
+
+    // 4C. Real IFC 1F 增築梁 (29 elements: BA-1/2/7/8, BC-0/8, BD-8, G2~G8, b9-2)
+    {
+      const geo = makeIfcGeometry('f1_buildup', true);
+      if (geo) {
+        const b = IFC.buckets['f1_buildup'];
+        const mat = makeMat({ color: 0xf59e0b, roughness: 0.50, transparent: true, opacity: 0.96 });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.userData = {
+          type: 'ifc', key: 'f1_buildup', title: '1F 梁頂增築結構體 (增築1F_*)', tag: '梁頂增築', color: '#f59e0b',
+          elev: `${(b.minY * 100).toFixed(0)} ~ ${(b.maxY * 100).toFixed(0)} cm`,
+          area: `${b.topArea.toFixed(1)} m² (${b.elems} 件)`,
+          wp: '增築立面與頂面防水上翻', src: 'BH13_軀體_20260103.ifc',
+          desc: '包含 BA-1/2/7/8、BC-0(+194.5)、BC-8、BD-8、G2~G8 及 b9-2 等 1F 梁頂增築；增築區多位於室內外高差邊界，施工縫須加止水帶並注意防水包覆。'
+        };
+        grpIfc1F.add(mesh);
+        const edgeMat = makeLineMat(0xffffff, 0.72);
+        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 24), edgeMat);
+        grpIfc1F.add(edges);
+        ifc1FRecords.push({ mesh, edges, mat, edgeMat, sid: 'BUILDUP', key: 'f1_buildup', isBeam: false, isBuildup: true, areaM2: b.topArea });
+      }
+    }
+
+    // 4D. Real IFC 1F Columns (toggleable, default OFF so 1F slabs are unobstructed)
+    {
+      const geo = makeIfcGeometry('f1_cols', true);
+      if (geo) {
+        const b = IFC.buckets['f1_cols'];
+        const mat = makeMat({ color: 0x94a3b8, roughness: 0.65, transparent: true, opacity: 0.65 });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.userData = {
+          type: 'ifc', key: 'f1_cols', title: '1F 結構柱 (31 支)', tag: '1F 柱', color: '#64748b',
+          elev: '+40 ~ +460 cm', area: `${b.elems} 支`, wp: '柱邊防水上翻 30cm',
+          src: 'BH13_軀體_20260103.ifc', desc: '1F 室外範圍柱位周邊均須施作聚脲防水上翻 ≥30cm 並做陽角圓弧處理。'
+        };
+        grpF1Cols.add(mesh);
+        grpF1Cols.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), makeLineMat(0xe2e8f0, 0.55)));
+      }
     }
   }
 
-  // ===== 5. BUILD 1F STRUCTURAL SLABS (TRUE 3D ELEVATIONS + TRUE SLOPED SURFACES) =====
-  const slabRecords = []; // { mesh, edges, sid, status, areaM2, loop, mat }
+  // ===== 5. BUILD REAL IFC CAR RAMP, SCOOTER RAMP, DRAINS, CANOPY & RAMP WALLS =====
+  function rebuildIfcRamps() {
+    while (grpCarRamp.children.length) grpCarRamp.remove(grpCarRamp.children[0]);
+    while (grpScooterRamp.children.length) grpScooterRamp.remove(grpScooterRamp.children[0]);
+    while (grpClearance.children.length) grpClearance.remove(grpClearance.children[0]);
+    // Keep only B2~B5 record in ifcRampRecords; rebuild 1F ramp records
+    for (let i = ifcRampRecords.length - 1; i >= 0; i--) {
+      if (ifcRampRecords[i].key !== 'ramp_car_b2b5') ifcRampRecords.splice(i, 1);
+    }
 
-  function buildSlopedGeometry(loop, sid, yBotOverride) {
+    const addRampPart = (key, parentGrp, elevColor, applyZ, isEmissive) => {
+      const geo = makeIfcGeometry(key, applyZ);
+      if (!geo) return;
+      const meta = RAMP_META[key];
+      const b = IFC.buckets[key];
+      const mat = makeMat({
+        color: elevColor, roughness: 0.48, metalness: 0.06, transparent: true, opacity: 0.96,
+        emissive: isEmissive ? meta.color : '#000000', emissiveIntensity: isEmissive ? 0.25 : 0
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.userData = { type: 'ramp', key, meta, areaM2: b.topArea };
+      mesh.visible = rampVisible[key] !== false;
+      parentGrp.add(mesh);
+
+      const edgeMat = makeLineMat(0xffffff, 0.72);
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 22), edgeMat);
+      edges.visible = mesh.visible;
+      parentGrp.add(edges);
+      ifcRampRecords.push({ mesh, edges, mat, edgeMat, key, parentGrp, meta, areaM2: b.topArea, elevColor, isEmissive });
+    };
+
+    // West Car Ramp system
+    addRampPart('ramp_car_1f_entry',     grpCarRamp, 0xe08a2e, false, false);
+    addRampPart('ramp_car_1f_curve',     grpCarRamp, 0xc29336, false, false);
+    addRampPart('ramp_car_canopy_slabs', grpCarRamp, 0x9b6bcc, true,  false);
+    addRampPart('ramp_car_canopy_walls', grpCarRamp, 0xb589d6, true,  false);
+    addRampPart('drain_1f',              grpCarRamp, 0x00e5ff, false, true);
+    addRampPart('drain_b1f',             grpCarRamp, 0x00bcd4, false, true);
+
+    // Real B1F ramp perimeter/side walls (put in grpCarRamp? Actually spans both west & east ramps; put in grpBase or dedicated)
+    {
+      const geo = makeIfcGeometry('ramp_walls', false);
+      if (geo) {
+        const b = IFC.buckets['ramp_walls'];
+        const mat = makeMat({ color: 0x7c8594, roughness: 0.68, transparent: true, opacity: 0.65 });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.userData = {
+          type: 'ifc', key: 'ramp_walls', title: '車道側牆與擋土外牆 (B1F 實模)', tag: '車道側壁', color: '#7c8594',
+          elev: `${(b.minY * 100).toFixed(0)} ~ ${(b.maxY * 100).toFixed(0)} cm`,
+          area: `${b.elems} 道牆`, wp: '車道側壁防水上翻 ≥30cm', src: 'BH13_軀體_20260103.ifc',
+          desc: '包圍西汽車道與東機車道之真實 B1F 擋土外牆及車道內側 RC 牆；露天段坡道防水須沿此側壁上翻並壓條收頭。'
+        };
+        grpCarRamp.add(mesh);
+        const edgeMat = makeLineMat(0xdbeafe, 0.38);
+        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 28), edgeMat);
+        grpCarRamp.add(edges);
+        ifcBaseRecords.push({ mesh, edges, mat, edgeMat, baseColor: 0x7c8594, baseOp: 0.65, baseEdgeOp: 0.38, key: 'ramp_walls' });
+      }
+    }
+
+    // East Scooter Ramp system
+    addRampPart('ramp_scooter_1f_open',  grpScooterRamp, 0x10b981, false, false);
+    addRampPart('ramp_scooter_1f_under', grpScooterRamp, 0x0e93a8, false, false);
+    addRampPart('ramp_scooter_curb',     grpScooterRamp, 0xc22b4a, true,  false);
+
+    // East Scooter Roof Slab (#66630, GL+168~+25) inside grpScooterRamp AND also linked to ELEV_META['GL+168~+25']
+    {
+      const key = 'f1_slab_GL+168~+25';
+      const geo = makeIfcGeometry(key, true);
+      if (geo) {
+        const meta = ELEV_META['GL+168~+25'];
+        const b = IFC.buckets[key];
+        const mat = makeMat({ color: meta.color, roughness: 0.46, transparent: true, opacity: 0.96 });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.userData = { type: 'ifc1f_slab', sid: 'GL+168~+25', key, areaM2: b.topArea, elems: b.elems, minY: b.minY, maxY: b.maxY, meta };
+        mesh.visible = rampVisible['ramp_scooter_curb'] !== false;
+        grpScooterRamp.add(mesh);
+        const edgeMat = makeLineMat(0xffffff, 0.78);
+        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 22), edgeMat);
+        edges.visible = mesh.visible;
+        grpScooterRamp.add(edges);
+        ifc1FRecords.push({ mesh, edges, mat, edgeMat, sid: 'GL+168~+25', key, isBeam: false, isBuildup: false, areaM2: b.topArea, meta, rampKey: 'ramp_scooter_curb' });
+      }
+    }
+
+    // Optional West Car Ramp 2.2m Headroom Clearance Envelope (#79178)
+    {
+      const geo = makeIfcGeometry('ramp_car_clearance', false);
+      if (geo) {
+        const mat = makeMat({ color: 0x38bdf8, roughness: 0.3, transparent: true, opacity: 0.22, depthWrite: false });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.userData = {
+          type: 'ifc', key: 'ramp_car_clearance', title: '西汽車道 2.2m 淨高檢討包絡面', tag: '淨高檢核', color: '#38bdf8',
+          elev: '-215 ~ +248 cm (+220cm)', area: '447.55 m²', wp: '檢討保護層與梁底淨高',
+          src: 'IFC #79178', desc: 'Revit 內建高於汽車道版面 2.20 m 之淨高檢討體，可用來檢核防水保護層／止滑層增厚後是否影響梁底淨高。'
+        };
+        grpClearance.add(mesh);
+        grpClearance.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), makeLineMat(0x38bdf8, 0.65)));
+      }
+    }
+  }
+
+  // ===== 6. BUILD S207 + A107 1F WATERPROOFING OVERLAY POLYGONS (EXACT INDOOR/OUTDOOR SPLIT) =====
+  const slabRecords = [];
+
+  function buildSlopedOverlayGeo(loop, sid) {
     const pts2 = loop.map(p => new THREE.Vector2(p[0], p[1]));
     const tris = THREE.ShapeUtils.triangulateShape(pts2, []);
     const n = loop.length;
-    const pos = [];
-    const idx = [];
-    const capT = 0.22;
+    const pos = [], idx = [];
+    const lift = 0.035;
     for (let i = 0; i < n; i++) {
-      const yTop = toWorldY(evalSlabY(sid, loop[i][0], loop[i][1]));
+      const yTop = toWorldY(evalSlabY(sid, loop[i][0], loop[i][1])) + lift;
       pos.push(loop[i][0], yTop, loop[i][1]);
     }
-    for (let i = 0; i < n; i++) {
-      const yTop = toWorldY(evalSlabY(sid, loop[i][0], loop[i][1]));
-      const yBot = (yBotOverride !== null) ? Math.min(yTop - capT, yBotOverride) : (yTop - capT);
-      pos.push(loop[i][0], yBot, loop[i][1]);
-    }
     tris.forEach(t => idx.push(t[0], t[2], t[1]));
-    tris.forEach(t => idx.push(n + t[0], n + t[1], n + t[2]));
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n;
-      idx.push(i, j, n + j, i, n + j, n + i);
-    }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setIndex(idx);
@@ -416,89 +502,47 @@
   function rebuildSlabs() {
     while (grpSlabs.children.length) grpSlabs.remove(grpSlabs.children[0]);
     slabRecords.length = 0;
-
-    const edgeMatWhite = makeLineMat(0xffffff, 0.78);
-    const edgeMatGray  = makeLineMat(0xd0d6e0, 0.45);
-    const skirtMatBase = makeMat({ color: 0x767c87, roughness: 0.72, metalness: 0.04 });
+    const edgeMatWhite = makeLineMat(0xffffff, 0.65);
 
     D.slabs.forEach(sg => {
+      // Skip procedural RAMP overlay — real IFC 3D ramps replace it!
+      if (sg.Sid === 'RAMP') return;
       const meta = ELEV_META[sg.Sid] || { label: sg.Sid, color: '#aaaaaa', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0, desc: '' };
       const polys = sg.Polys || (sg.Loops || []).map(l => ({ o: l, h: [] }));
-      const isRamp = (sg.Sid === 'RAMP');
-      const capThick = isRamp ? 0.30 : 0.18;
 
       polys.forEach(polyObj => {
         const loop = polyObj.o;
         if (!loop || loop.length < 3) return;
         const ud = { type: 'slab', sid: sg.Sid, status: sg.Status, areaM2: sg.AreaM2, meta };
 
-        let capGeo, skirtMesh = null;
+        let capGeo;
         if (meta.sloped) {
-          capGeo = buildSlopedGeometry(loop, sg.Sid, null);
-          if (!isRamp) {
-          // Concrete skirt beneath sloped slab down to Y_BASE for solid Revit curb look
-          const skGeo = buildSlopedGeometry(loop, sg.Sid, Y_BASE);
-          skGeo.translate(0, -0.02, 0);
-          skirtMesh = new THREE.Mesh(skGeo, skirtMatBase);
-          skirtMesh.userData = ud;
-          grpSlabs.add(skirtMesh);
-          }
+          capGeo = buildSlopedOverlayGeo(loop, sg.Sid);
         } else {
           const shape = makeShapeFromPoly(polyObj);
-          const yTop = toWorldY(meta.y);
-          capGeo = new THREE.ExtrudeGeometry(shape, { depth: capThick, bevelEnabled: false });
+          const yTop = toWorldY(meta.y) + 0.035;
+          capGeo = new THREE.ShapeGeometry(shape);
           capGeo.rotateX(-Math.PI / 2);
-          capGeo.translate(0, yTop - capThick, 0);
-
-          // Solid Revit concrete structural drop-wall / sub-body from Y_BASE up to underside of colored cap
-          const skirtH = (yTop - capThick) - Y_BASE;
-          if (!isRamp && skirtH > 0.04) {
-            const skGeo = new THREE.ExtrudeGeometry(shape, { depth: skirtH, bevelEnabled: false });
-            skGeo.rotateX(-Math.PI / 2);
-            skGeo.translate(0, Y_BASE, 0);
-            skirtMesh = new THREE.Mesh(skGeo, skirtMatBase);
-            skirtMesh.userData = ud;
-            grpSlabs.add(skirtMesh);
-            grpSlabs.add(new THREE.LineSegments(new THREE.EdgesGeometry(skGeo, 25), edgeMatGray));
-          }
+          capGeo.translate(0, yTop, 0);
         }
 
-        const isTreePit = (sg.Sid === 'GL+15');
         const mat = makeMat({
-          color: meta.color, roughness: 0.44, metalness: 0.04, transparent: true, opacity: 0.96,
-          emissive: isTreePit ? '#2ecc71' : '#000000', emissiveIntensity: isTreePit ? 0.24 : 0
+          color: meta.color, roughness: 0.42, metalness: 0.04, transparent: true, opacity: 0.90,
+          polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
         });
         const mesh = new THREE.Mesh(capGeo, mat);
         mesh.userData = ud;
         grpSlabs.add(mesh);
 
-        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(capGeo, 18), edgeMatWhite);
+        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(capGeo, 20), edgeMatWhite);
         grpSlabs.add(edges);
-
-        // Subtle Revit beam grid lines on top of GL.-30 courtyard (matching Image 1 & 2!)
-        if (sg.Sid === 'GL-30' && sg.Status === 'WP_OUTDOOR') {
-          const gridLines = [];
-          const yGrid = toWorldY(meta.y) + 0.015;
-          for (let gx = -12; gx <= 12; gx += 4) {
-            gridLines.push(gx, yGrid, -17.5, gx, yGrid, 6.5);
-          }
-          for (let gz = -16; gz <= 6; gz += 4) {
-            gridLines.push(-11, yGrid, gz, 12, yGrid, gz);
-          }
-          const gGeo = new THREE.BufferGeometry();
-          gGeo.setAttribute('position', new THREE.Float32BufferAttribute(gridLines, 3));
-          grpSlabs.add(new THREE.LineSegments(gGeo, makeLineMat(0xffffff, 0.35)));
-        }
-
-        slabRecords.push({ mesh, skirtMesh, edges, sid: sg.Sid, status: sg.Status, areaM2: sg.AreaM2, mat, meta });
+        slabRecords.push({ mesh, edges, sid: sg.Sid, status: sg.Status, areaM2: sg.AreaM2, mat, meta });
       });
     });
-
-    applyVisualMode();
   }
 
-  // ===== 6. BUILD 3D VERTICAL WATERPROOFING INTERFACE RIBBONS (612 SEGMENTS!) =====
-  const ifaceGroups = {}; // cat -> Group
+  // ===== 7. BUILD 3D VERTICAL WATERPROOFING INTERFACE RIBBONS (612 SEGMENTS) =====
+  const ifaceGroups = {};
 
   function rebuildInterfaces() {
     while (grpIfaces.children.length) grpIfaces.remove(grpIfaces.children[0]);
@@ -509,29 +553,23 @@
       grpIfaces.add(g);
     });
 
-    // Batch vertices per interface category for silky 60fps performance!
     const buckets = {};
     Object.keys(IFACE_META).forEach(cat => buckets[cat] = { pos: [], linePos: [] });
 
     D.interfaces.forEach(it => {
-      // [cat, pairKey, x1, z1, x2, z2, yLo1, yHi1, yLo2, yHi2, lenM, dhMax]
       const cat = it[0];
       if (!buckets[cat]) return;
       const x1 = it[2], z1 = it[3], x2 = it[4], z2 = it[5];
       let yLo1 = toWorldY(it[6]), yHi1 = toWorldY(it[7]);
       let yLo2 = toWorldY(it[8]), yHi2 = toWorldY(it[9]);
-      // Ensure minimum visible ribbon height (at least 0.25m * zScale)
       if (Math.abs(yHi1 - yLo1) < 0.22) yHi1 = yLo1 + 0.28 * Math.min(zScale, 1.6);
       if (Math.abs(yHi2 - yLo2) < 0.22) yHi2 = yLo2 + 0.28 * Math.min(zScale, 1.6);
-      // Slight upward offset (+0.03m) so top crest gleams crisply above slabs
-      const eps = 0.03;
+      const eps = 0.04;
       const b = buckets[cat];
-      // Two triangles forming vertical ribbon quad
       b.pos.push(
         x1, yLo1 + eps, z1,  x2, yLo2 + eps, z2,  x2, yHi2 + eps, z2,
         x1, yLo1 + eps, z1,  x2, yHi2 + eps, z2,  x1, yHi1 + eps, z1
       );
-      // Top crest glowing line
       b.linePos.push(x1, yHi1 + eps + 0.02, z1, x2, yHi2 + eps + 0.02, z2);
     });
 
@@ -544,7 +582,7 @@
       geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
       geo.computeVertexNormals();
       const mat = new THREE.MeshStandardMaterial({
-        color: meta.color, emissive: meta.color, emissiveIntensity: 0.35,
+        color: meta.color, emissive: meta.color, emissiveIntensity: 0.38,
         roughness: 0.35, metalness: 0.05, side: THREE.DoubleSide,
         transparent: true, opacity: 0.92,
         polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
@@ -556,14 +594,13 @@
 
       const lGeo = new THREE.BufferGeometry();
       lGeo.setAttribute('position', new THREE.Float32BufferAttribute(b.linePos, 3));
-      const lMat = new THREE.LineBasicMaterial({ color: meta.color, clippingPlanes: clipPlanes });
-      ifaceGroups[cat].add(new THREE.LineSegments(lGeo, lMat));
+      ifaceGroups[cat].add(new THREE.LineSegments(lGeo, new THREE.LineBasicMaterial({ color: meta.color, clippingPlanes: clipPlanes })));
     });
   }
 
-  // ===== 7. BUILD ORIGINAL SOIL ZONE (OUTSIDE B1F TO PROPERTY LINE) + A107 BUILDING WALL OUTLINE + GRIDS =====
+  // ===== 8. BUILD ORIGINAL SOIL ZONE + EXACT IFC STRUCTURAL GRIDS + A107 1F EXTERIOR WALLS =====
   function buildContextLayers() {
-    // 7A. Original soil ring (siteLoop with b1fLoop hole) — 免做防水區 1,255.46 m²
+    // Original soil ring (siteLoop with b1fLoop hole) — 免做防水區 1,255.46 m²
     const sShape = new THREE.Shape();
     D.siteLoop.forEach((p, idx) => { if (idx === 0) sShape.moveTo(p[0], -p[1]); else sShape.lineTo(p[0], -p[1]); });
     sShape.closePath();
@@ -574,29 +611,22 @@
 
     const sGeo = new THREE.ShapeGeometry(sShape);
     sGeo.rotateX(-Math.PI / 2);
-    const sMat = makeMat({ color: 0x30d158, transparent: true, opacity: 0.32, roughness: 0.9 });
-    const sMesh = new THREE.Mesh(sGeo, sMat);
-    sMesh.position.y = -0.25;
+    const sMesh = new THREE.Mesh(sGeo, makeMat({ color: 0x30d158, transparent: true, opacity: 0.32, roughness: 0.9 }));
+    sMesh.position.y = -0.26;
     sMesh.userData = {
       type: 'slab', sid: '原土層', status: 'SOIL', areaM2: 1255.46,
       meta: { label: '地下室開挖線外原土層', color: '#30d158', desc: '位於 B1F 地下室開挖線外至地界（含北側 10M 開放空間與 5 座花台北半部），下方為原土層 → 免做防水、免二次版！' }
     };
     grpSoil.add(sMesh);
+    const sitePts = D.siteLoop.concat([D.siteLoop[0]]).map(p => new THREE.Vector3(p[0], -0.20, p[1]));
+    grpSoil.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(sitePts), makeLineMat(0x4ade80, 0.9)));
+    grpSoil.visible = false;
 
-    // Site property line dashed border
-    const sitePts = D.siteLoop.concat([D.siteLoop[0]]).map(p => new THREE.Vector3(p[0], -0.18, p[1]));
-    const siteLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(sitePts), makeLineMat(0x4ade80, 0.9));
-    grpSoil.add(siteLine);
-    grpSoil.visible = false; // default off to match clean Revit look; toggleable!
-
-    // 7B. A107 Building exterior wall outline (floating crisp white ribbon tracing indoor envelope)
-    const bPts = D.bldgLoop.concat([D.bldgLoop[0]]).map(p => new THREE.Vector3(p[0], toWorldY(1.42), p[1]));
-    const bLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(bPts), makeLineMat(0xffffff, 0.92));
-    grpBldgLine.add(bLine);
-
-    // 7C. Structural Gridlines (1~8, A~D) & Floating Circle Bubbles (matching Image 2!)
+    // Exact IFC Structural Grids (1~8, A~D) at BBS level (-20.6m)
     const gridMat = new THREE.LineDashedMaterial({ color: 0x9aa4b2, dashSize: 1.4, gapSize: 0.8, transparent: true, opacity: 0.55 });
-    const yG = -18.4;
+    const yG = -20.6;
+    const gxList = (IFC.gridsX && IFC.gridsX.length) ? IFC.gridsX : D.gridsX;
+    const gzList = (IFC.gridsZ && IFC.gridsZ.length) ? IFC.gridsZ : D.gridsZ;
 
     function makeBubble(text, x, y, z) {
       const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
@@ -607,29 +637,212 @@
       ctx.fillStyle = '#ffffff'; ctx.font = 'bold 54px sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(text, 64, 67);
-      const tex = new THREE.CanvasTexture(cv);
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true }));
       sp.position.set(x, y, z); sp.scale.set(2.8, 2.8, 1);
       return sp;
     }
 
-    D.gridsX.forEach(gx => {
-      const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(gx.x, yG, -22), new THREE.Vector3(gx.x, yG, 21)]);
-      const ln = new THREE.Line(geo, gridMat); ln.computeLineDistances();
-      grpGrids.add(ln);
+    gxList.forEach(gx => {
+      const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(gx.x, yG, -22), new THREE.Vector3(gx.x, yG, 21)]), gridMat);
+      ln.computeLineDistances(); grpGrids.add(ln);
       grpGrids.add(makeBubble(gx.lbl, gx.x, yG + 0.5, -23.5));
       grpGrids.add(makeBubble(gx.lbl, gx.x, yG + 0.5, 22.5));
     });
-    D.gridsZ.forEach(gz => {
-      const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-48, yG, gz.z), new THREE.Vector3(48, yG, gz.z)]);
-      const ln = new THREE.Line(geo, gridMat); ln.computeLineDistances();
-      grpGrids.add(ln);
+    gzList.forEach(gz => {
+      const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-48, yG, gz.z), new THREE.Vector3(48, yG, gz.z)]), gridMat);
+      ln.computeLineDistances(); grpGrids.add(ln);
       grpGrids.add(makeBubble(gz.lbl, -49.5, yG + 0.5, gz.z));
       grpGrids.add(makeBubble(gz.lbl, 49.5, yG + 0.5, gz.z));
     });
   }
 
-  // ===== 8. SECTION BOX VISUAL WIREFRAME =====
+  // A107 1F Exterior Wall (1.6m cutaway) + 30cm Polyurea Upturn Band
+  const F1_WALL_T = 0.25, F1_WALL_H = 1.6, WP_UP = 0.30;
+  function pip(pt, loop) {
+    let c = false;
+    for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+      const [xi, zi] = loop[i], [xj, zj] = loop[j];
+      if (((zi > pt[1]) !== (zj > pt[1])) && (pt[0] < (xj - xi) * (pt[1] - zi) / (zj - zi) + xi)) c = !c;
+    }
+    return c;
+  }
+  function indoorElevAt(x, z) {
+    for (const sg of D.slabs) {
+      if (sg.Status !== 'INDOOR') continue;
+      for (const pl of (sg.Polys || [])) if (pip([x, z], pl.o)) return evalSlabY(sg.Sid, x, z);
+    }
+    return null;
+  }
+  let f1WallMatRef = null;
+  function rebuildF1Walls() {
+    while (grpF1Wall.children.length) grpF1Wall.remove(grpF1Wall.children[0]);
+    const wallMat = makeMat({ color: 0xc9ccd2, roughness: 0.9, metalness: 0.0, transparent: true, opacity: 0.88 });
+    f1WallMatRef = wallMat;
+    const wpMat = makeMat({ color: 0x1f2937, roughness: 0.35, metalness: 0.1 });
+    const edgeMat = makeLineMat(0x5b6270, 0.55);
+    const L = D.bldgLoop, n = L.length;
+    for (let i = 0; i < n; i++) {
+      const a = L[i], b = L[(i + 1) % n];
+      const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
+      if (len < 0.05) continue;
+      const ux = dx / len, uz = dz / len;
+      let nx = -uz, nz = ux;
+      const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+      if (!pip([mx + nx * 0.3, mz + nz * 0.3], L)) { nx = -nx; nz = -nz; }
+      let e = indoorElevAt(mx + nx * 0.6, mz + nz * 0.6);
+      if (e === null) e = 1.35;
+      const y0 = toWorldY(e), yW = toWorldY(e + F1_WALL_H), yB = toWorldY(e + WP_UP);
+      const ang = Math.atan2(dz, dx);
+      const wg = new THREE.BoxGeometry(len + F1_WALL_T, yW - y0, F1_WALL_T);
+      const wm = new THREE.Mesh(wg, wallMat);
+      wm.position.set(mx + nx * F1_WALL_T / 2, (y0 + yW) / 2, mz + nz * F1_WALL_T / 2);
+      wm.rotation.y = -ang;
+      grpF1Wall.add(wm);
+      const el = new THREE.LineSegments(new THREE.EdgesGeometry(wg), edgeMat);
+      el.position.copy(wm.position); el.rotation.copy(wm.rotation); grpF1Wall.add(el);
+      const bg = new THREE.BoxGeometry(len + 0.06, yB - y0, 0.04);
+      const bm = new THREE.Mesh(bg, wpMat);
+      bm.position.set(mx - nx * 0.02, (y0 + yB) / 2, mz - nz * 0.02);
+      bm.rotation.y = -ang;
+      grpF1Wall.add(bm);
+    }
+  }
+
+  // ===== 9. FLAT SURFACE-STAMPED 3D ELEVATION LABELS =====
+  const ELEV_LABELS = [
+    { sid: 'GL-30',       text: 'GL. -30',           x:   1.5, z:  -6.0, w: 11.5, d: 4.4, rot: 0 },
+    { sid: 'GL+135',      text: 'GL. +135',          x:  21.0, z:   4.8, w:  9.6, d: 3.8, rot: 0 },
+    { sid: 'GL+135',      text: 'GL. +135',          x: -18.5, z:   5.5, w:  9.6, d: 3.8, rot: 0 },
+    { sid: 'GL+135',      text: '+135',              x:   1.2, z:  13.5, w:  6.0, d: 2.5, rot: 0 },
+    { sid: 'GL+130',      text: 'GL. +130',          x:  35.1, z:  -3.6, w:  8.4, d: 3.4, rot: 0 },
+    { sid: 'GL+100',      text: 'GL. +100',          x:  21.3, z:  -7.4, w:  8.8, d: 3.5, rot: 0 },
+    { sid: 'GL+55',       text: 'GL. +55',           x: -18.4, z:  -7.4, w:  8.8, d: 3.5, rot: 0 },
+    { sid: 'GL+90',       text: '+90',               x:   1.6, z:   8.4, w:  5.2, d: 2.1, rot: 0 },
+    { sid: 'GL+45',       text: 'GL. +45',           x: -29.5, z:  -4.2, w:  7.4, d: 2.5, rot: Math.PI / 2 },
+    { sid: 'GL+0',        text: 'GL. +0',            x: -35.4, z: -14.8, w:  8.0, d: 3.1, rot: 0 },
+    { sid: 'RAMP',        text: '1F截水溝 +20',       x: -37.5, z: -11.4, w:  7.8, d: 1.9, rot: 0, yOverride: 0.36 },
+    { sid: 'RAMP',        text: '階梯頂蓋 +195~445',  x: -40.0, z:  -4.0, w:  8.8, d: 2.2, rot: Math.PI / 2, yOverride: 4.56 },
+    { sid: 'RAMP',        text: '機車道 +130↘露天',   x:  41.3, z:  -3.5, w:  8.6, d: 2.2, rot: Math.PI / 2, yOverride: 0.65 },
+    { sid: 'GL+85~+30',   text: '斜版 +85/+118~+30',  x: -34.2, z:  10.2, w:  8.4, d: 2.8, rot: 0, yOverride: 1.15 },
+    { sid: 'GL+135',      text: 'BC-0 +155/+195',    x: -40.0, z:   5.1, w:  5.8, d: 1.15, rot: 0, yOverride: 2.05 },
+    { sid: 'GL+125',      text: 'WB3 +125',          x: -39.8, z:  12.1, w:  5.6, d: 1.15, rot: -Math.PI / 4 },
+    { sid: 'GL+145',      text: '+145',              x: -43.25, z:  6.9, w:  3.2, d: 0.85, rot: Math.PI / 2 },
+    { sid: 'GL+90',       text: 'GL. +90',           x:  35.0, z:  12.8, w:  6.2, d: 2.6, rot: 0 },
+    { sid: 'GL+0',        text: 'GL. +0',            x:  35.0, z:   8.2, w:  5.8, d: 2.4, rot: 0 },
+    { sid: 'GL+168~+25',  text: '頂板 +168~+25',      x:  41.5, z:  10.1, w:  6.6, d: 2.1, rot: Math.PI / 2 },
+    { sid: 'GL+232',      text: 'BC-9 +232',         x:  41.6, z:   5.0, w:  3.8, d: 1.1, rot: 0 },
+    { sid: 'GL+15',       text: '樹穴 +15',           x:  -7.5, z:  12.9, w:  3.2, d: 1.4, rot: 0 },
+    { sid: 'GL+15',       text: '樹穴 +15',           x:   8.5, z:  12.9, w:  3.2, d: 1.4, rot: 0 }
+  ];
+
+  const labelRecords = [];
+  function makeFlatTextTexture(text) {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 192;
+    const ctx = cv.getContext('2d');
+    let fs = 100;
+    ctx.font = `900 ${fs}px "Segoe UI", "Microsoft JhengHei", Arial, sans-serif`;
+    while (ctx.measureText(text).width > 460 && fs > 40) {
+      fs -= 6;
+      ctx.font = `900 ${fs}px "Segoe UI", "Microsoft JhengHei", Arial, sans-serif`;
+    }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 10;
+    ctx.lineWidth = Math.max(12, Math.round(fs * 0.18));
+    ctx.strokeStyle = 'rgba(10,14,22,0.94)';
+    ctx.strokeText(text, cv.width * 0.5, cv.height * 0.52);
+    ctx.restore();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(text, cv.width * 0.5, cv.height * 0.52);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    return tex;
+  }
+
+  function orientFlatLabel(mesh, item, camRightXZ) {
+    const meta = ELEV_META[item.sid] || {};
+    const rawY = (item.yOverride !== undefined) ? item.yOverride : evalSlabY(item.sid, item.x, item.z);
+    const y0 = toWorldY(rawY);
+    let nx = 0, ny = 1, nz = 0;
+    if (meta.sloped && item.yOverride === undefined) {
+      const eps = 0.25;
+      const dydx = (toWorldY(evalSlabY(item.sid, item.x + eps, item.z)) - toWorldY(evalSlabY(item.sid, item.x - eps, item.z))) / (2 * eps);
+      const dydz = (toWorldY(evalSlabY(item.sid, item.x, item.z + eps)) - toWorldY(evalSlabY(item.sid, item.x, item.z - eps))) / (2 * eps);
+      const nVec = new THREE.Vector3(-dydx, 1, -dydz).normalize();
+      nx = nVec.x; ny = nVec.y; nz = nVec.z;
+    }
+    const normal = new THREE.Vector3(nx, ny, nz);
+    const desiredRight = new THREE.Vector3(Math.cos(item.rot), 0, -Math.sin(item.rot));
+    if (camRightXZ && desiredRight.dot(camRightXZ) < 0) desiredRight.negate();
+    const right = desiredRight.clone().addScaledVector(normal, -desiredRight.dot(normal)).normalize();
+    const up = new THREE.Vector3().crossVectors(normal, right).normalize();
+    mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, normal));
+    mesh.position.set(item.x + normal.x * 0.08, y0 + normal.y * 0.08, item.z + normal.z * 0.08);
+  }
+
+  function getCamRightXZ() {
+    const fwd = new THREE.Vector3().subVectors(controls.target, camera.position);
+    fwd.y = 0;
+    if (fwd.lengthSq() < 1e-4) return new THREE.Vector3(1, 0, 0);
+    fwd.normalize();
+    return new THREE.Vector3(-fwd.z, 0, fwd.x);
+  }
+
+  let lastCamDirKey = '';
+  function updateFlatLabelFlip() {
+    if (!grpLabels.visible || labelRecords.length === 0) return;
+    const cr = getCamRightXZ();
+    const key = Math.round(Math.atan2(cr.z, cr.x) * 6).toString();
+    if (key === lastCamDirKey) return;
+    lastCamDirKey = key;
+    labelRecords.forEach(lr => orientFlatLabel(lr.mesh, lr.item, cr));
+  }
+
+  function rebuildLabels() {
+    while (grpLabels.children.length) grpLabels.remove(grpLabels.children[0]);
+    labelRecords.length = 0;
+    lastCamDirKey = '';
+    const cr = getCamRightXZ();
+    ELEV_LABELS.forEach(item => {
+      const mat = new THREE.MeshBasicMaterial({
+        map: makeFlatTextTexture(item.text), transparent: true, depthWrite: false,
+        polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+        side: THREE.DoubleSide, clippingPlanes: clipPlanes
+      });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(item.w, item.d), mat);
+      mesh.renderOrder = 15;
+      orientFlatLabel(mesh, item, cr);
+      grpLabels.add(mesh);
+      labelRecords.push({ group: mesh, mesh, item, sid: item.sid, anchor: mesh.position.clone() });
+    });
+    // Soften A107 1F wall in ramp mode so east/west ramps and drains are completely unobstructed
+    if (f1WallMatRef) {
+      f1WallMatRef.opacity = (currentMode === 'ramp') ? 0.22 : (currentMode === 'iface' ? 0.35 : 0.88);
+      f1WallMatRef.needsUpdate = true;
+    }
+
+    updateLabelVisibility();
+  }
+
+  function updateLabelVisibility() {
+    const clipOn = renderer.localClippingEnabled;
+    labelRecords.forEach(lr => {
+      let show = true;
+      if (isolatedElev && currentMode === 'elev' && lr.sid !== isolatedElev) show = false;
+      if (currentMode === 'ramp' && lr.sid !== 'RAMP' && lr.sid !== 'GL+168~+25' && lr.sid !== 'GL+232' && lr.sid !== 'GL+85~+30' && lr.sid !== 'GL+125' && lr.sid !== 'GL+145') show = false;
+      if (show && clipOn) show = clipPlanes.every(pl => pl.distanceToPoint(lr.anchor) >= -0.05);
+      lr.group.visible = show;
+    });
+  }
+
+  function setLabelsEnabled(on) {
+    grpLabels.visible = on;
+    document.getElementById('cLabels').checked = on;
+    document.getElementById('lblBtn').classList.toggle('on', on);
+    if (on) updateFlatLabelFlip();
+  }
+
+  // ===== 10. SECTION BOX CLIPPING =====
   let clipBoxHelper = null;
   function updateClipPlanes() {
     const on = document.getElementById('cClipOn').checked;
@@ -657,231 +870,155 @@
 
     if (clipBoxHelper) { scene.remove(clipBoxHelper); clipBoxHelper = null; }
     if (on && showBox && xMax > xMin && zMax > zMin) {
-      const yMin = -19.0;
+      const yMin = -21.2;
       const w = xMax - xMin, h = Math.max(0.5, yMax - yMin), d = zMax - zMin;
-      const boxGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d));
-      clipBoxHelper = new THREE.LineSegments(boxGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65 }));
+      clipBoxHelper = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d)), new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65 }));
       clipBoxHelper.position.set((xMin + xMax) * 0.5, (yMin + yMax) * 0.5, (zMin + zMax) * 0.5);
       scene.add(clipBoxHelper);
     }
-    updateLabelVisibility();
-  }
-
-  // ===== 8B. FLAT SURFACE-STAMPED 3D ELEVATION LABELS (LYING DIRECTLY ON SLABS, TOGGLEABLE ON/OFF) =====
-  // Rot: 0 = East-West text, PI/2 = North-South text (along narrow strips), -PI/4 = SW diagonal chamfer
-  const ELEV_LABELS = [
-    { sid: 'GL-30',       text: 'GL. -30',      x:   1.5, z:  -6.0, w: 11.5, d: 4.4, rot: 0 },
-    { sid: 'GL+135',      text: 'GL. +135',     x:  21.0, z:   4.8, w:  9.6, d: 3.8, rot: 0 },
-    { sid: 'GL+135',      text: 'GL. +135',     x: -18.5, z:   5.5, w:  9.6, d: 3.8, rot: 0 },
-    { sid: 'GL+135',      text: '+135',         x:   1.2, z:  13.5, w:  6.0, d: 2.5, rot: 0 },
-    { sid: 'GL+130',      text: 'GL. +130',     x:  35.1, z:  -3.6, w:  8.4, d: 3.4, rot: 0 },
-    { sid: 'GL+100',      text: 'GL. +100',     x:  21.3, z:  -7.4, w:  8.8, d: 3.5, rot: 0 },
-    { sid: 'GL+95',       text: '+95',          x:  25.5, z: -12.3, w:  3.8, d: 1.2, rot: 0 },
-    { sid: 'GL+55',       text: 'GL. +55',      x: -18.4, z:  -7.4, w:  8.8, d: 3.5, rot: 0 },
-    { sid: 'GL+50',       text: '+50',          x: -18.0, z: -12.3, w:  3.8, d: 1.2, rot: 0 },
-    { sid: 'GL+90',       text: '+90',          x:   1.6, z:   7.2, w:  5.2, d: 2.1, rot: 0 },
-    { sid: 'GL+45',       text: 'GL. +45',      x: -28.7, z:  -4.2, w:  7.8, d: 2.6, rot: Math.PI / 2 },
-    { sid: 'GL+45~+135',  text: '+45~+135',     x: -31.1, z:  -2.5, w:  7.2, d: 1.5, rot: Math.PI / 2 },
-    { sid: 'GL+0',        text: 'GL. +0',       x: -35.4, z: -15.1, w:  8.0, d: 3.1, rot: 0 },
-    { sid: 'RAMP',        text: '汽車道 +33↘1/9', x: -37.8, z:  -3.8, w:  8.8, d: 3.4, rot: 0 },
-    { sid: 'RAMP',        text: '機車道 +132↘',  x:  41.95, z: -4.5, w:  6.6, d: 2.1, rot: Math.PI / 2 },
-    { sid: 'GL+85~+30',   text: '+85~+30',      x: -32.2, z:  10.2, w:  7.6, d: 3.0, rot: 0 },
-    { sid: 'GL+135',      text: 'BC-0 +135',    x: -39.9, z:   5.1, w:  5.0, d: 0.95, rot: 0 },
-    { sid: 'GL+125',      text: 'WB3 +125',     x: -39.8, z:  12.1, w:  5.6, d: 1.15, rot: -Math.PI / 4 },
-    { sid: 'GL+145',      text: '+145',         x: -43.25, z:  6.9, w:  3.2, d: 0.85, rot: Math.PI / 2 },
-    { sid: 'GL+90',       text: 'GL. +90',      x:  35.0, z:  12.8, w:  6.2, d: 2.6, rot: 0 },
-    { sid: 'GL+0',        text: 'GL. +0',       x:  35.0, z:   8.2, w:  5.8, d: 2.4, rot: 0 },
-    { sid: 'GL+168~+25',  text: '頂板 +168~+25', x:  41.55, z: 10.1, w:  6.6, d: 2.1, rot: Math.PI / 2 },
-    { sid: 'GL+232',      text: '+232',         x:  42.0, z:   5.0, w:  2.7, d: 1.05, rot: 0 },
-    { sid: 'GL+15',       text: '+15',          x:  -7.5, z:  12.9, w:  2.2, d: 1.4, rot: 0 },
-    { sid: 'GL+15',       text: '+15',          x:   8.5, z:  13.5, w:  2.2, d: 1.4, rot: 0 }
-  ];
-
-  const labelRecords = [];
-
-  function makeFlatTextTexture(text) {
-    const cv = document.createElement('canvas');
-    cv.width = 512; cv.height = 192;
-    const ctx = cv.getContext('2d');
-    ctx.clearRect(0, 0, cv.width, cv.height);
-
-    // Auto-fit font size cleanly inside canvas
-    let fs = 104;
-    ctx.font = `900 ${fs}px "Segoe UI", "Microsoft JhengHei", Arial, sans-serif`;
-    let tw = ctx.measureText(text).width;
-    while (tw > 460 && fs > 42) {
-      fs -= 6;
-      ctx.font = `900 ${fs}px "Segoe UI", "Microsoft JhengHei", Arial, sans-serif`;
-      tw = ctx.measureText(text).width;
+    // Soften A107 1F wall in ramp mode so east/west ramps and drains are completely unobstructed
+    if (f1WallMatRef) {
+      f1WallMatRef.opacity = (currentMode === 'ramp') ? 0.22 : (currentMode === 'iface' ? 0.35 : 0.88);
+      f1WallMatRef.needsUpdate = true;
     }
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-
-    // Crisp dark halo stroke + soft shadow so text pops cleanly on red/yellow/green/cyan/blue/periwinkle/gray
-    ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
-    ctx.shadowBlur = 10;
-    ctx.lineWidth = Math.max(12, Math.round(fs * 0.18));
-    ctx.strokeStyle = 'rgba(10, 14, 22, 0.92)';
-    ctx.strokeText(text, cv.width * 0.5, cv.height * 0.52);
-    ctx.restore();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(text, cv.width * 0.5, cv.height * 0.52);
-
-    const tex = new THREE.CanvasTexture(cv);
-    tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    tex.minFilter = THREE.LinearMipmapLinearFilter;
-    return tex;
-  }
-
-  function orientFlatLabel(mesh, item, camRightXZ) {
-    const meta = ELEV_META[item.sid] || {};
-    const y0 = toWorldY(evalSlabY(item.sid, item.x, item.z));
-    // Compute true surface normal (exact for both horizontal & sloped slabs)
-    const eps = 0.25;
-    let nx = 0, ny = 1, nz = 0;
-    if (meta.sloped) {
-      const dydx = (toWorldY(evalSlabY(item.sid, item.x + eps, item.z)) - toWorldY(evalSlabY(item.sid, item.x - eps, item.z))) / (2 * eps);
-      const dydz = (toWorldY(evalSlabY(item.sid, item.x, item.z + eps)) - toWorldY(evalSlabY(item.sid, item.x, item.z - eps))) / (2 * eps);
-      const nVec = new THREE.Vector3(-dydx, 1, -dydz).normalize();
-      nx = nVec.x; ny = nVec.y; nz = nVec.z;
-    }
-    const normal = new THREE.Vector3(nx, ny, nz);
-    const desiredRight = new THREE.Vector3(Math.cos(item.rot), 0, -Math.sin(item.rot));
-    // Auto-flip 180 deg whenever reading direction opposes camera screen-right so ALL flat/vertical/diagonal labels read right-side up!
-    if (camRightXZ && desiredRight.dot(camRightXZ) < 0) desiredRight.negate();
-    const right = desiredRight.clone().addScaledVector(normal, -desiredRight.dot(normal)).normalize();
-    const up = new THREE.Vector3().crossVectors(normal, right).normalize();
-    const basis = new THREE.Matrix4().makeBasis(right, up, normal);
-    mesh.quaternion.setFromRotationMatrix(basis);
-    mesh.position.set(item.x + normal.x * 0.05, y0 + normal.y * 0.05, item.z + normal.z * 0.05);
-  }
-
-  function getCamRightXZ() {
-    const fwd = new THREE.Vector3().subVectors(controls.target, camera.position);
-    fwd.y = 0;
-    if (fwd.lengthSq() < 1e-4) return new THREE.Vector3(1, 0, 0);
-    fwd.normalize();
-    return new THREE.Vector3(-fwd.z, 0, fwd.x); // fwd x (0,1,0) = screen right in XZ
-  }
-
-  let lastCamDirKey = '';
-  function updateFlatLabelFlip() {
-    if (!grpLabels.visible || labelRecords.length === 0) return;
-    const cr = getCamRightXZ();
-    const key = Math.round(Math.atan2(cr.z, cr.x) * 6).toString();
-    if (key === lastCamDirKey) return;
-    lastCamDirKey = key;
-    labelRecords.forEach(lr => orientFlatLabel(lr.mesh, lr.item, cr));
-  }
-
-  function rebuildLabels() {
-    while (grpLabels.children.length) grpLabels.remove(grpLabels.children[0]);
-    labelRecords.length = 0;
-    lastCamDirKey = '';
-
-    const cr = getCamRightXZ();
-
-    ELEV_LABELS.forEach(item => {
-      const tex = makeFlatTextTexture(item.text);
-      const geo = new THREE.PlaneGeometry(item.w, item.d);
-      const mat = new THREE.MeshBasicMaterial({
-        map: tex,
-        transparent: true,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -4,
-        polygonOffsetUnits: -4,
-        side: THREE.DoubleSide,
-        clippingPlanes: clipPlanes
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.renderOrder = 15;
-      orientFlatLabel(mesh, item, cr);
-      grpLabels.add(mesh);
-
-      labelRecords.push({
-        group: mesh,
-        mesh,
-        item,
-        sid: item.sid,
-        anchor: mesh.position.clone()
-      });
-    });
 
     updateLabelVisibility();
   }
 
-  function updateLabelVisibility() {
-    const clipOn = renderer.localClippingEnabled;
-    labelRecords.forEach(lr => {
-      let show = true;
-      if (isolatedElev && currentMode === 'elev' && lr.sid !== isolatedElev) show = false;
-      if (show && clipOn) {
-        show = clipPlanes.every(pl => pl.distanceToPoint(lr.anchor) >= -0.05);
-      }
-      lr.group.visible = show;
-    });
-  }
-
-  function setLabelsEnabled(on) {
-    grpLabels.visible = on;
-    document.getElementById('cLabels').checked = on;
-    document.getElementById('lblBtn').classList.toggle('on', on);
-    if (on) updateFlatLabelFlip();
-  }
-
-  // ===== 9. APPLY DISPLAY MODE (高程著色 / 一次版防水範圍 / 高低差介面高亮) =====
+  // ===== 11. APPLY PRESENTATION MODE (elev | wp | iface | ramp) =====
   function applyVisualMode() {
-    slabRecords.forEach(r => {
+    // 11A. Basement structure opacity/tone
+    ifcBaseRecords.forEach(r => {
+      if (currentMode === 'ramp') {
+        r.mat.color.setHex(r.key === 'ramp_walls' ? 0x94a3b8 : 0x4b5563);
+        r.mat.opacity = r.key === 'ramp_walls' ? 0.52 : 0.22;
+        r.edgeMat.opacity = r.key === 'ramp_walls' ? 0.45 : 0.14;
+      } else if (currentMode === 'iface') {
+        r.mat.color.setHex(0x4b5563);
+        r.mat.opacity = 0.40;
+        r.edgeMat.opacity = 0.18;
+      } else {
+        r.mat.color.setHex(r.baseColor);
+        r.mat.opacity = r.baseOp;
+        r.edgeMat.opacity = r.baseEdgeOp;
+      }
+      r.mat.needsUpdate = true;
+    });
+
+    // 11B. Real IFC 1F Slabs, Beams, 增築梁
+    ifc1FRecords.forEach(r => {
       if (currentMode === 'elev') {
-        r.mat.color.set(r.meta.color);
-        const dim = isolatedElev && r.sid !== isolatedElev;
-        r.mat.opacity = dim ? 0.14 : 0.96;
-        r.edges.visible = !dim;
-        if (r.skirtMesh) r.skirtMesh.visible = !dim;
+        if (r.isBeam) {
+          r.mat.color.setHex(0xb0b8c5);
+          r.mat.opacity = isolatedElev ? 0.22 : 0.96;
+          r.edges.visible = !isolatedElev;
+        } else if (r.isBuildup) {
+          r.mat.color.setHex(0xf59e0b);
+          r.mat.opacity = isolatedElev ? 0.22 : 0.96;
+          r.edges.visible = !isolatedElev;
+        } else {
+          r.mat.color.set(r.meta.color);
+          const dim = isolatedElev && r.sid !== isolatedElev;
+          r.mat.opacity = dim ? 0.14 : 0.96;
+          r.edges.visible = !dim;
+        }
       } else if (currentMode === 'wp') {
-        if (r.skirtMesh) r.skirtMesh.visible = true;
+        // Outdoor sloped slabs (#70735 SW + #66630 SE) share outdoor WP blue so zero gray poke-through!
+        if (r.sid === 'GL+85~+30' || r.sid === 'GL+168~+25') {
+          r.mat.color.set('#0077e6');
+          r.mat.opacity = 0.94;
+          r.edges.visible = true;
+        } else {
+          r.mat.color.setHex(r.isBuildup ? 0x9ca3af : (r.isBeam ? 0x7a828f : 0x6b7280));
+          r.mat.opacity = 0.86;
+          r.edges.visible = !r.isBeam;
+        }
+      } else if (currentMode === 'iface') {
+        r.mat.color.setHex(0x374151);
+        r.mat.opacity = 0.36;
+        r.edges.visible = false;
+      } else if (currentMode === 'ramp') {
+        if (r.rampKey === 'ramp_scooter_curb') {
+          r.mat.color.set(RAMP_META['ramp_scooter_curb'].color);
+          r.mat.opacity = 0.96;
+          r.edges.visible = true;
+        } else if (r.sid === 'GL+85~+30') {
+          // Semi-transparent SW sloped slab so you can see the car ramp curving underneath!
+          r.mat.color.set('#9c1de7');
+          r.mat.opacity = 0.36;
+          r.edges.visible = true;
+        } else {
+          r.mat.color.setHex(0x374151);
+          r.mat.opacity = 0.22;
+          r.edges.visible = false;
+        }
+      }
+      r.mat.needsUpdate = true;
+    });
+
+    // 11C. Real IFC Ramps, Drains & Canopy
+    ifcRampRecords.forEach(r => {
+      const show = rampVisible[r.key] !== false;
+      r.mesh.visible = show;
+      r.edges.visible = show;
+      if (currentMode === 'ramp') {
+        r.mat.color.set(r.meta.color);
+        r.mat.opacity = (r.key === 'ramp_car_b2b5') ? 0.58 : 0.96;
+        r.mat.emissive.set(r.key.startsWith('drain_') ? r.meta.color : '#000000');
+        r.mat.emissiveIntensity = r.key.startsWith('drain_') ? 0.45 : 0.08;
+        r.edgeMat.opacity = 0.85;
+      } else if (currentMode === 'wp') {
+        r.mat.color.set(r.key === 'ramp_car_b2b5' ? '#6b7280' : r.meta.color);
+        r.mat.opacity = r.key === 'ramp_car_b2b5' ? 0.55 : 0.92;
+        r.mat.emissive.set(r.key.startsWith('drain_') ? r.meta.color : '#000000');
+        r.mat.emissiveIntensity = r.key.startsWith('drain_') ? 0.30 : 0;
+      } else if (currentMode === 'iface') {
+        r.mat.color.setHex(0x4b5563);
+        r.mat.opacity = 0.38;
+        r.mat.emissiveIntensity = 0;
+      } else { // elev
+        r.mat.color.setHex(r.elevColor);
+        r.mat.opacity = (r.key === 'ramp_car_b2b5') ? 0.88 : 0.95;
+        r.mat.emissive.set(r.isEmissive ? r.meta.color : '#000000');
+        r.mat.emissiveIntensity = r.isEmissive ? 0.25 : 0;
+      }
+      r.mat.needsUpdate = true;
+    });
+
+    // 11D. S207+A107 1F WP overlay polygons
+    slabRecords.forEach(r => {
+      if (currentMode === 'wp') {
         if (r.status === 'WP_OUTDOOR') {
           r.mat.color.set(r.sid === 'GL+135' || r.sid === 'GL+130' ? '#ff5c5c' : r.meta.wpColor);
-          r.mat.opacity = 0.95;
-        } else if (r.status === 'RAMP') {
-          r.mat.color.set('#f59e0b');
-          r.mat.opacity = 0.90;
+          r.mat.opacity = 0.92;
         } else {
           r.mat.color.set('#6b7280');
-          r.mat.opacity = 0.42;
+          r.mat.opacity = 0.34;
         }
         r.edges.visible = true;
-      } else { // 'iface' mode: dim slabs so 3D vertical interfaces glow dramatically!
-        if (r.skirtMesh) r.skirtMesh.visible = true;
-        if (r.status === 'WP_OUTDOOR') {
-          r.mat.color.set('#1e3a5f');
-          r.mat.opacity = 0.55;
-        } else if (r.status === 'RAMP') {
-          r.mat.color.set('#5a4218');
-          r.mat.opacity = 0.45;
-        } else {
-          r.mat.color.set('#374151');
-          r.mat.opacity = 0.28;
-        }
+      } else if (currentMode === 'elev') {
+        r.mat.color.set(r.meta.color);
+        const dim = isolatedElev && r.sid !== isolatedElev;
+        r.mat.opacity = dim ? 0.14 : 0.90;
+        r.edges.visible = !dim;
+      } else {
+        r.mat.color.set(r.status === 'WP_OUTDOOR' ? '#1e3a5f' : '#374151');
+        r.mat.opacity = 0.35;
         r.edges.visible = false;
       }
       r.mat.needsUpdate = true;
     });
 
-    // In 'wp' mode, auto-hint original soil ring ON if user switched to WP mode; in 'iface' mode ensure interfaces ON
-    if (currentMode === 'iface') {
-      document.getElementById('cIfaces').checked = true;
-      grpIfaces.visible = true;
+    // Soften A107 1F wall in ramp mode so east/west ramps and drains are completely unobstructed
+    if (f1WallMatRef) {
+      f1WallMatRef.opacity = (currentMode === 'ramp') ? 0.22 : (currentMode === 'iface' ? 0.35 : 0.88);
+      f1WallMatRef.needsUpdate = true;
     }
+
     updateLabelVisibility();
   }
 
-  // ===== 10. SMOOTH CAMERA TRANSITIONS & PRESET VIEWPOINTS =====
+  // ===== 12. CAMERA TRANSITIONS & SECTION PRESETS =====
   let camAnim = null;
   function flyTo(pos, tgt, dur = 650) {
     camAnim = {
@@ -903,32 +1040,32 @@
       updateClipPlanes();
     };
     if (name === 'none') {
-      setVals(false, -46, 46, -26, 22, 8);
-    } else if (name === 'se') {
-      // Matches Reference Image 3: Slice off east exterior wall (xMax=41.5) to expose East scooter ramp + curved b2 beam + B1F~B5F!
-      setVals(true, 18, 41.5, -12.5, 18.5, 8);
-      flyTo([66, 15, 16], [33, -4.5, 4]);
+      setVals(false, -46, 46, -26, 22, 7);
     } else if (name === 'sw') {
-      // Matches Reference Image 4: Slice off south wall (zMax=5.8) to expose West 5-level spiral car ramp + BC-0 + sloped slab!
-      setVals(true, -45.5, -14, -18, 5.8, 8);
-      flyTo([-48, 12, 34], [-35, -7.5, -3]);
+      // Real West Car Ramp + 1F/B1F Trench Drains + 4-step Canopy + B1~B5 U-shaped Car Ramps!
+      setVals(true, -45.5, -10.5, -18.5, 18.5, 7);
+      flyTo([-64, 18, 36], [-32, -5.0, 2]);
+    } else if (name === 'se') {
+      // Real 21-segment East Scooter Ramp + Sloped Roof + BC-9 +232 + SE Turn to B1F!
+      setVals(true, 22.0, 44.5, -16.0, 18.5, 7);
+      flyTo([66, 20, 28], [36, -1.5, 4]);
     } else if (name === 'court') {
-      // Central courtyard GL.-30 <-> +135 (165cm) & GL.+15 tree pits (120cm) cutaway!
-      setVals(true, -20, 22, -18, 16.5, 8);
+      // Central Courtyard GL.-30 <-> +135 (165cm) & GL.+15 Tree Pits (120cm)
+      setVals(true, -20, 22, -18, 17.5, 7);
       flyTo([4, 24, 38], [0, -1, 2]);
     }
   }
 
   const VIEWS = {
-    sw:       () => { applySectionPreset('none'); flyTo([-72, 52, 68], [4, -5, 0]); },
-    ne:       () => { applySectionPreset('none'); flyTo([72, 50, -64], [-2, -5, 0]); },
-    seCut:    () => applySectionPreset('se'),
+    sw:       () => { applySectionPreset('none'); flyTo([-74, 48, 66], [2, -5.5, 0]); },
+    ne:       () => { applySectionPreset('none'); flyTo([72, 48, -64], [-2, -5.5, 0]); },
     swCut:    () => applySectionPreset('sw'),
+    seCut:    () => applySectionPreset('se'),
     courtCut: () => applySectionPreset('court'),
     top:      () => { applySectionPreset('none'); flyTo([0, 108, 0.5], [0, 0, 0]); }
   };
 
-  // ===== 11. INTERACTIVE CLICK-TO-INSPECT & 3D TWO-POINT MEASURE =====
+  // ===== 13. INTERACTIVE CLICK-TO-INSPECT & 3D TWO-POINT MEASURE =====
   const raycaster = new THREE.Raycaster();
   const mouse = new THREE.Vector2();
   let measureMode = false;
@@ -942,14 +1079,41 @@
 
   function showInfo(ud) {
     const card = document.getElementById('infoCard');
-    if (ud.type === 'slab') {
+    if (ud.type === 'ramp') {
+      document.getElementById('icTag').textContent = 'Revit 車道實模';
+      document.getElementById('icTag').style.background = ud.meta.color;
+      document.getElementById('icTitle').textContent = ud.meta.name;
+      document.getElementById('icElev').textContent = ud.meta.elev;
+      document.getElementById('icArea').textContent = ud.areaM2.toFixed(2) + ' m²';
+      document.getElementById('icWp').textContent = ud.meta.wp;
+      document.getElementById('icSrc').textContent = ud.meta.src;
+      document.getElementById('icNote').textContent = ud.meta.desc;
+    } else if (ud.type === 'ifc1f_slab') {
       document.getElementById('icTag').textContent = ud.meta.label;
       document.getElementById('icTag').style.background = ud.meta.color;
-      document.getElementById('icTitle').textContent = ud.status === 'WP_OUTDOOR' ? '1F 一次版室外防水施作面' : (ud.status === 'RAMP' ? '1F 車道斜坡 (RS1/1SD)' : (ud.status === 'SOIL' ? '原土層室外區（免防水）' : '1F 建築物室內版面'));
+      document.getElementById('icTitle').textContent = `1F Revit 結構樓板 (${ud.elems} 塊)`;
+      document.getElementById('icElev').textContent = `${(ud.minY * 100).toFixed(0)} ~ ${(ud.maxY * 100).toFixed(0)} cm`;
+      document.getElementById('icArea').textContent = ud.areaM2.toFixed(2) + ' m²';
+      document.getElementById('icWp').textContent = '詳見一次版防水分區';
+      document.getElementById('icSrc').textContent = 'BH13_軀體_20260103.ifc';
+      document.getElementById('icNote').textContent = ud.meta.desc;
+    } else if (ud.type === 'ifc') {
+      document.getElementById('icTag').textContent = ud.tag;
+      document.getElementById('icTag').style.background = ud.color;
+      document.getElementById('icTitle').textContent = ud.title;
+      document.getElementById('icElev').textContent = ud.elev;
+      document.getElementById('icArea').textContent = ud.area;
+      document.getElementById('icWp').textContent = ud.wp;
+      document.getElementById('icSrc').textContent = ud.src;
+      document.getElementById('icNote').textContent = ud.desc;
+    } else if (ud.type === 'slab') {
+      document.getElementById('icTag').textContent = ud.meta.label;
+      document.getElementById('icTag').style.background = ud.meta.color;
+      document.getElementById('icTitle').textContent = ud.status === 'WP_OUTDOOR' ? '1F 一次版室外防水施作面' : (ud.status === 'SOIL' ? '原土層室外區（免防水）' : '1F 建築物室內版面');
       document.getElementById('icElev').textContent = ud.meta.label;
       document.getElementById('icArea').textContent = ud.areaM2.toFixed(2) + ' m²';
-      document.getElementById('icWp').textContent = ud.status === 'WP_OUTDOOR' ? '必做聚脲防水' : (ud.status === 'RAMP' ? '待 RFI 確認' : '免做室外聚脲');
-      document.getElementById('icSrc').textContent = 'S207 + 10/29定案';
+      document.getElementById('icWp').textContent = ud.status === 'WP_OUTDOOR' ? '必做聚脲防水' : '免做室外聚脲';
+      document.getElementById('icSrc').textContent = 'S207 + A107 分區';
       document.getElementById('icNote').textContent = ud.meta.desc;
     } else if (ud.type === 'iface') {
       document.getElementById('icTag').textContent = '3D 防水高低差介面';
@@ -976,10 +1140,15 @@
     raycaster.setFromCamera(mouse, camera);
 
     const targets = [];
-    if (grpIfaces.visible) grpIfaces.traverse(o => { if (o.isMesh && o.parent.visible) targets.push(o); });
-    if (grpSlabs.visible)  grpSlabs.traverse(o => { if (o.isMesh) targets.push(o); });
-    if (grpSoil.visible)   grpSoil.traverse(o => { if (o.isMesh) targets.push(o); });
-    if (measureMode && grpBase.visible) grpBase.traverse(o => { if (o.isMesh) targets.push(o); });
+    const collect = g => { if (g.visible) g.traverse(o => { if (o.isMesh && o.visible && o.parent.visible) targets.push(o); }); };
+    collect(grpIfaces);
+    collect(grpCarRamp);
+    collect(grpScooterRamp);
+    collect(grpSlabs);
+    collect(grpIfc1F);
+    collect(grpSoil);
+    collect(grpClearance);
+    if (measureMode) collect(grpBase);
 
     const hits = raycaster.intersectObjects(targets, false).filter(h => {
       if (!renderer.localClippingEnabled) return true;
@@ -991,15 +1160,15 @@
       const p = hits[0].point.clone();
       if (measurePts.length >= 2) clearMeasure();
       measurePts.push(p);
-      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 16), new THREE.MeshBasicMaterial({ color: 0x00f5ff }));
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 16), new THREE.MeshBasicMaterial({ color: 0x00f5ff }));
       dot.position.copy(p);
       grpMeasure.add(dot);
       if (measurePts.length === 2) {
         const a = measurePts[0], b = measurePts[1];
-        const lGeo = new THREE.BufferGeometry().setFromPoints([a, b]);
-        grpMeasure.add(new THREE.Line(lGeo, new THREE.LineBasicMaterial({ color: 0x00f5ff })));
+        grpMeasure.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineBasicMaterial({ color: 0x00f5ff })));
         const dXY = Math.hypot(b.x - a.x, b.z - a.z);
-        const dZ  = Math.abs(b.y - a.y) / zScale; // true unscaled elevation difference!
+        const unscaleY = y => (zScale === 1.0 || y <= BASE_ELEV) ? y : BASE_ELEV + (y - BASE_ELEV) / zScale;
+        const dZ  = Math.abs(unscaleY(b.y) - unscaleY(a.y));
         const d3D = Math.hypot(dXY, dZ);
         document.getElementById('measureHud').textContent = `水平距 ΔXY = ${dXY.toFixed(2)} m ｜ 實際高差 ΔZ = ${(dZ * 100).toFixed(1)} cm ｜ 3D 斜距 = ${d3D.toFixed(2)} m`;
       } else {
@@ -1012,12 +1181,14 @@
     if (hit.userData && hit.userData.type) showInfo(hit.userData);
   });
 
-  // ===== 12. BUILD LEGENDS & WIRE UI CONTROLS =====
+  // ===== 14. BUILD LEGENDS & WIRE UI CONTROLS =====
   function buildLegends() {
-    // Elevation Legend (Tab 2)
+    // Tab 2: 1F Elevation Legend (IFC real slab areas + S207 reference)
     const totals = {};
-    D.slabs.forEach(sg => totals[sg.Sid] = (totals[sg.Sid] || 0) + sg.AreaM2);
-    const order = ['GL+135','GL+130','GL+100','GL+95','GL+55','GL+50','GL+45','GL+45~+135','GL-30','GL+90','GL+0','GL+15','GL+30','GL+85~+30','GL+168~+25','SLOPE_BEAM','GL+125','GL+145','GL+232','RAMP'];
+    Object.keys(IFC.buckets).forEach(k => {
+      if (k.startsWith('f1_slab_')) totals[k.replace('f1_slab_', '')] = IFC.buckets[k].topArea;
+    });
+    const order = ['GL+135','GL+130','GL+100','GL+55','GL+45','GL+45~+135','GL-30','GL+90','GL+0','GL+15','GL+85~+30','GL+168~+25'];
     const eDiv = document.getElementById('elevLegend');
     eDiv.innerHTML = '';
     order.forEach(sid => {
@@ -1036,7 +1207,7 @@
       eDiv.appendChild(row);
     });
 
-    // Waterproofing Interface Legend (Tab 3)
+    // Tab 3: Waterproofing Interface Legend
     const iDiv = document.getElementById('ifaceLegend');
     iDiv.innerHTML = '';
     Object.keys(IFACE_META).forEach(cat => {
@@ -1051,17 +1222,70 @@
       });
       iDiv.appendChild(row);
     });
+
+    // Tab 4: Ramp Waterproofing Legend (Revit IFC real areas!)
+    const rDiv = document.getElementById('rampLegend');
+    rDiv.innerHTML = '';
+    Object.keys(RAMP_META).forEach(key => {
+      const m = RAMP_META[key];
+      const b = IFC.buckets[key];
+      let valTxt = b ? `${b.topArea.toFixed(1)} m²` : '';
+      if (key === 'ramp_scooter_curb' && IFC.buckets['f1_slab_GL+168~+25']) {
+        valTxt = `${(b.topArea + IFC.buckets['f1_slab_GL+168~+25'].topArea).toFixed(1)} m²`;
+      }
+      if (key === 'drain_1f') valTxt = 'L=11.2 m';
+      if (key === 'drain_b1f') valTxt = 'L=8.9 m';
+      const row = document.createElement('div');
+      row.className = 'leg-item';
+      row.title = '單擊開關顯示｜雙擊鏡頭飛近檢視';
+      row.innerHTML = `<div class="leg-left"><span class="swatch" style="background:${m.color}"></span><div><div class="leg-name">${m.name}</div><div class="leg-sub">${m.elev}</div></div></div><div class="leg-val">${valTxt}</div>`;
+      row.addEventListener('click', () => {
+        rampVisible[key] = !rampVisible[key];
+        row.classList.toggle('dim', !rampVisible[key]);
+        ifcRampRecords.forEach(r => { if (r.key === key) { r.mesh.visible = rampVisible[key]; r.edges.visible = rampVisible[key]; } });
+        ifc1FRecords.forEach(r => { if (r.rampKey === key) { r.mesh.visible = rampVisible[key]; r.edges.visible = rampVisible[key]; } });
+      });
+      row.addEventListener('dblclick', () => {
+        if (m.fly) { applySectionPreset('none'); flyTo(m.fly[0], m.fly[1]); }
+      });
+      rDiv.appendChild(row);
+    });
+  }
+
+  function openTab(tabName) {
+    document.querySelectorAll('#panelTabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === tabName));
+    document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.dataset.pane === tabName));
   }
 
   function setMode(mode) {
     currentMode = mode;
     document.querySelectorAll('#modeBar button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
-    const wantSoil = (mode === 'wp');
-    const wantIface = (mode === 'iface');
+    const wantSlabs = (mode === 'wp');
+    const wantSoil  = (mode === 'wp');
+    const wantIface = (mode === 'iface' || mode === 'ramp');
+
+    document.getElementById('cSlabs').checked = wantSlabs;
+    grpSlabs.visible = wantSlabs;
     document.getElementById('cSoil').checked = wantSoil;
     grpSoil.visible = wantSoil;
     document.getElementById('cIfaces').checked = wantIface;
     grpIfaces.visible = wantIface;
+
+    // In ramp mode, show only ramp interface ribbon cleanly unless user clicks others; in iface mode show all
+    if (mode === 'ramp') {
+      Object.keys(IFACE_META).forEach(cat => {
+        const show = (cat === 'WP1_介面_車道與斜坡交界線');
+        if (ifaceGroups[cat]) ifaceGroups[cat].visible = show;
+      });
+      openTab('ramp');
+    } else if (mode === 'iface') {
+      Object.keys(IFACE_META).forEach(cat => {
+        if (ifaceGroups[cat]) ifaceGroups[cat].visible = ifaceVisible[cat];
+      });
+      openTab('iface');
+    } else if (mode === 'wp') {
+      openTab('layers');
+    }
     applyVisualMode();
   }
 
@@ -1078,12 +1302,7 @@
     b.classList.add('on');
     if (VIEWS[b.dataset.v]) VIEWS[b.dataset.v]();
   }));
-  document.querySelectorAll('#panelTabs button').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('#panelTabs button').forEach(x => x.classList.remove('on'));
-    document.querySelectorAll('.pane').forEach(p => p.classList.remove('on'));
-    b.classList.add('on');
-    document.querySelector(`.pane[data-pane="${b.dataset.tab}"]`).classList.add('on');
-  }));
+  document.querySelectorAll('#panelTabs button').forEach(b => b.addEventListener('click', () => openTab(b.dataset.tab)));
   document.getElementById('tg').addEventListener('click', () => document.getElementById('panel').classList.toggle('collapsed'));
   document.getElementById('icClose').addEventListener('click', () => document.getElementById('infoCard').classList.remove('show'));
   document.getElementById('elevReset').addEventListener('click', () => {
@@ -1092,41 +1311,49 @@
     applyVisualMode();
   });
 
+  document.getElementById('btnFlyCar').addEventListener('click', () => {
+    setMode('ramp');
+    applySectionPreset('sw');
+  });
+  document.getElementById('btnFlyScooter').addEventListener('click', () => {
+    setMode('ramp');
+    applySectionPreset('se');
+  });
+
   // Layer toggles
+  document.getElementById('cIfc1F').addEventListener('change', e => grpIfc1F.visible = e.target.checked);
   document.getElementById('cSlabs').addEventListener('change', e => grpSlabs.visible = e.target.checked);
   document.getElementById('cLabels').addEventListener('change', e => setLabelsEnabled(e.target.checked));
   document.getElementById('lblBtn').addEventListener('click', () => setLabelsEnabled(!grpLabels.visible));
   document.getElementById('cIfaces').addEventListener('change', e => grpIfaces.visible = e.target.checked);
+  document.getElementById('cCarRamp').addEventListener('change', e => grpCarRamp.visible = e.target.checked);
+  document.getElementById('cScooterRamp').addEventListener('change', e => grpScooterRamp.visible = e.target.checked);
   document.getElementById('cBase').addEventListener('change', e => grpBase.visible = e.target.checked);
-  document.getElementById('cRamps').addEventListener('change', e => grpRamps.visible = e.target.checked);
-  document.getElementById('cSoil').addEventListener('change', e => grpSoil.visible = e.target.checked);
-  document.getElementById('cBldgLine').addEventListener('change', e => grpBldgLine.visible = e.target.checked);
+  document.getElementById('cF1Cols').addEventListener('change', e => grpF1Cols.visible = e.target.checked);
   document.getElementById('cF1Wall').addEventListener('change', e => grpF1Wall.visible = e.target.checked);
+  document.getElementById('cSoil').addEventListener('change', e => grpSoil.visible = e.target.checked);
+  document.getElementById('cClearance').addEventListener('change', e => grpClearance.visible = e.target.checked);
   document.getElementById('cGrids').addEventListener('change', e => grpGrids.visible = e.target.checked);
 
-  // Z-Scale exaggeration slider
+  // Z-Scale slider
   document.getElementById('zScale').addEventListener('input', e => {
     zScale = parseFloat(e.target.value);
     document.getElementById('zScaleVal').textContent = zScale.toFixed(1) + '×';
+    rebuildIfc1F();
+    rebuildIfcRamps();
     rebuildSlabs();
     rebuildInterfaces();
     rebuildLabels();
     rebuildF1Walls();
-    // Update building outline Y
-    grpBldgLine.children.forEach(l => l.position.y = 0);
-    while (grpBldgLine.children.length) grpBldgLine.remove(grpBldgLine.children[0]);
-    const bPts = D.bldgLoop.concat([D.bldgLoop[0]]).map(p => new THREE.Vector3(p[0], toWorldY(1.42), p[1]));
-    grpBldgLine.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(bPts), makeLineMat(0xffffff, 0.92)));
+    applyVisualMode();
   });
 
-  // Background quick pills
   document.querySelectorAll('#bgSeg button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('#bgSeg button').forEach(x => x.classList.remove('on'));
     b.classList.add('on');
     scene.background = new THREE.Color(b.dataset.bg);
   }));
 
-  // Section Box listeners
   document.querySelectorAll('#secPresets button').forEach(b => b.addEventListener('click', () => applySectionPreset(b.dataset.sec)));
   ['cClipOn','cClipBox','rXMin','rXMax','rZMin','rZMax','rYMax'].forEach(id => {
     document.getElementById(id).addEventListener('input', updateClipPlanes);
@@ -1136,13 +1363,9 @@
     const chk = document.getElementById('cClipOn');
     chk.checked = !chk.checked;
     updateClipPlanes();
-    if (chk.checked) {
-      document.querySelector('#panelTabs button[data-tab="section"]').click();
-      document.getElementById('panel').classList.remove('collapsed');
-    }
+    if (chk.checked) { openTab('section'); document.getElementById('panel').classList.remove('collapsed'); }
   });
 
-  // Measure listeners
   document.getElementById('mb').addEventListener('click', () => {
     measureMode = !measureMode;
     document.getElementById('mb').classList.toggle('on', measureMode);
@@ -1151,7 +1374,6 @@
   });
   document.getElementById('mc').addEventListener('click', clearMeasure);
 
-  // 16:9 Presentation Camera Mode
   document.getElementById('camBtn').addEventListener('click', () => {
     document.body.classList.add('cam-mode');
     document.getElementById('camHud').classList.add('show');
@@ -1165,89 +1387,32 @@
     scene.background = new THREE.Color(isDark ? '#ffffff' : '#000000');
   });
   document.getElementById('camSnap').addEventListener('click', () => {
-    // Render crisp 2560x1440 (16:9) high-res snapshot for PowerPoint!
     const oldW = window.innerWidth, oldH = window.innerHeight, oldPR = renderer.getPixelRatio();
     renderer.setPixelRatio(1);
     renderer.setSize(2560, 1440, false);
     camera.aspect = 16 / 9;
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
-    const url = renderer.domElement.toDataURL('image/png');
     const a = document.createElement('a');
-    a.href = url;
-    a.download = `BH13_1F_3D簡報_${currentMode}_${Date.now()}.png`;
+    a.href = renderer.domElement.toDataURL('image/png');
+    a.download = `BH13_Revit實模_防水檢討_${currentMode}_${Date.now()}.png`;
     a.click();
-    // Restore
     renderer.setPixelRatio(oldPR);
     renderer.setSize(oldW, oldH, false);
     camera.aspect = oldW / oldH;
     camera.updateProjectionMatrix();
   });
 
-  // Resize handler
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
-
-  // ===== 7D. 1F 結構外牆（沿 A107 室內外分界線，剖切高度示意）＋ 聚脲上翻 30cm 色帶 =====
-  const F1_WALL_T = 0.25, F1_WALL_H = 1.6, WP_UP = 0.30;
-  function pip(pt, loop) {
-    let c = false;
-    for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
-      const [xi, zi] = loop[i], [xj, zj] = loop[j];
-      if (((zi > pt[1]) !== (zj > pt[1])) && (pt[0] < (xj - xi) * (pt[1] - zi) / (zj - zi) + xi)) c = !c;
-    }
-    return c;
-  }
-  function indoorElevAt(x, z) {
-    for (const sg of D.slabs) {
-      if (sg.Status !== 'INDOOR') continue;
-      for (const pl of (sg.Polys || [])) if (pip([x, z], pl.o)) return evalSlabY(sg.Sid, x, z);
-    }
-    return null;
-  }
-  function rebuildF1Walls() {
-    while (grpF1Wall.children.length) grpF1Wall.remove(grpF1Wall.children[0]);
-    const wallMat = makeMat({ color: 0xc9ccd2, roughness: 0.9, metalness: 0.0, transparent: true, opacity: 0.9 });
-    const wpMat = makeMat({ color: 0x2b2f36, roughness: 0.35, metalness: 0.1 });
-    const edgeMat = makeLineMat(0x5b6270, 0.6);
-    const L = D.bldgLoop, n = L.length;
-    for (let i = 0; i < n; i++) {
-      const a = L[i], b = L[(i + 1) % n];
-      const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
-      if (len < 0.05) continue;
-      const ux = dx / len, uz = dz / len;
-      let nx = -uz, nz = ux;                       // 試算內側法向
-      const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
-      if (!pip([mx + nx * 0.3, mz + nz * 0.3], L)) { nx = -nx; nz = -nz; }
-      let e = indoorElevAt(mx + nx * 0.6, mz + nz * 0.6);
-      if (e === null) e = 1.35;
-      const y0 = toWorldY(e), yW = toWorldY(e + F1_WALL_H), yB = toWorldY(e + WP_UP);
-      const ang = Math.atan2(dz, dx);
-      // 牆體（往室內側偏 t/2，長度加 t 讓轉角接合）
-      const wg = new THREE.BoxGeometry(len + F1_WALL_T, yW - y0, F1_WALL_T);
-      const wm = new THREE.Mesh(wg, wallMat);
-      wm.position.set(mx + nx * F1_WALL_T / 2, (y0 + yW) / 2, mz + nz * F1_WALL_T / 2);
-      wm.rotation.y = -ang;
-      wm.userData = { type: 'f1wall', elev: e };
-      grpF1Wall.add(wm);
-      const el = new THREE.LineSegments(new THREE.EdgesGeometry(wg), edgeMat);
-      el.position.copy(wm.position); el.rotation.copy(wm.rotation); grpF1Wall.add(el);
-      // 外側聚脲上翻色帶
-      const bg = new THREE.BoxGeometry(len + 0.06, yB - y0, 0.04);
-      const bm = new THREE.Mesh(bg, wpMat);
-      bm.position.set(mx - nx * 0.02, (y0 + yB) / 2, mz - nz * 0.02);
-      bm.rotation.y = -ang;
-      grpF1Wall.add(bm);
-    }
-  }
-
-  // ===== 13. INITIALIZE, URL QUERY PARAMS & ANIMATE =====
-  buildBasement();
-  buildRamps();
+  // ===== 15. INITIALIZE, URL QUERY PARAMS & ANIMATE =====
+  buildIfcBasement();
+  rebuildIfc1F();
+  rebuildIfcRamps();
   rebuildSlabs();
   rebuildInterfaces();
   rebuildLabels();
@@ -1255,13 +1420,16 @@
   rebuildF1Walls();
   buildLegends();
   updateClipPlanes();
+
+  grpSlabs.visible = document.getElementById('cSlabs').checked;
+  grpF1Cols.visible = document.getElementById('cF1Cols').checked;
+  grpClearance.visible = document.getElementById('cClearance').checked;
   grpIfaces.visible = document.getElementById('cIfaces').checked;
   setLabelsEnabled(document.getElementById('cLabels').checked);
+  applyVisualMode();
 
-  // Support direct URL parameters for bookmarking / automated slide capture:
-  // e.g. ?view=sw|ne|seCut|swCut|courtCut|top&mode=elev|wp|iface&soil=0|1&iface=0|1&labels=0|1&panel=0|1&hud=0|1
   const qp = new URLSearchParams(window.location.search);
-  if (qp.get('mode') && ['elev', 'wp', 'iface'].includes(qp.get('mode'))) setMode(qp.get('mode'));
+  if (qp.get('mode') && ['elev', 'wp', 'iface', 'ramp'].includes(qp.get('mode'))) setMode(qp.get('mode'));
   if (qp.get('soil') === '1') { document.getElementById('cSoil').checked = true; grpSoil.visible = true; }
   if (qp.get('soil') === '0') { document.getElementById('cSoil').checked = false; grpSoil.visible = false; }
   if (qp.get('iface') === '0') { document.getElementById('cIfaces').checked = false; grpIfaces.visible = false; }

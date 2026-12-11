@@ -114,7 +114,7 @@ html[data-theme="light"] .ico-sun { display: none; }
 
 /* Right Floating Inspector Panel */
 #panel {
-  position: fixed; top: 14px; right: 14px; bottom: 76px; width: 326px; z-index: 20;
+  position: fixed; top: 14px; right: 14px; bottom: 76px; width: 344px; z-index: 20;
   display: flex; flex-direction: column; overflow: hidden;
   transition: transform 0.25s ease, height 0.25s ease;
 }
@@ -131,10 +131,10 @@ html[data-theme="light"] .ico-sun { display: none; }
 #tg svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; transition: transform 0.2s; }
 #panel.collapsed #tg svg { transform: rotate(180deg); }
 
-.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--card); padding: 3px; border-radius: 9px; }
+.tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; background: var(--card); padding: 3px; border-radius: 9px; }
 .tabs button {
-  border: 0; background: transparent; color: var(--ink-2); padding: 5px 4px; border-radius: 7px;
-  font-size: 11.5px; font-weight: 600; cursor: pointer; transition: 0.16s;
+  border: 0; background: transparent; color: var(--ink-2); padding: 5px 2px; border-radius: 7px;
+  font-size: 11px; font-weight: 600; cursor: pointer; transition: 0.16s; white-space: nowrap;
 }
 .tabs button.on { background: var(--accent); color: #fff; }
 

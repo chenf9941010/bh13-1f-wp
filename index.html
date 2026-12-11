@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>BH13 1F 結構高程定案版 × 一次版防水施作介面 3D 簡報模型</title>
+  <title>BH13 Revit 實模 × 景觀一次版＆車道防水檢討 3D 模型</title>
   <link rel="stylesheet" href="css/style.css">
   <script src="lib/three.min.js"></script>
   <script src="lib/OrbitControls.js"></script>
   <script src="data/bh13_3d_data.js"></script>
+  <script src="data/bh13_ifc_mesh.js"></script>
 </head>
 <body>
   <canvas id="viewport"></canvas>
@@ -16,8 +17,8 @@
   <header id="top" class="box">
     <div class="brand-mark">BH</div>
     <div class="brand-txt">
-      <h1>BH13 1F 高程 × 一次版防水 3D 模型</h1>
-      <p>惠國段52地號・S207 + 10/29定案版・地下5層</p>
+      <h1>BH13 Revit 實模 × 一次版＆車道防水</h1>
+      <p>惠國段52地號・BH13_軀體_20260103.ifc + S207/A107・B5F～1F</p>
     </div>
     <button id="themeBtn" class="icon-btn" type="button" title="切換深色／淺色模式">
       <svg class="ico-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
@@ -27,9 +28,10 @@
 
   <!-- Top-Center Presentation Mode Switcher -->
   <div id="modeBar" class="box" role="tablist">
-    <button data-mode="elev" class="on"><span class="mode-dot" style="background:#e51919"></span>1F 高程定案著色</button>
-    <button data-mode="wp"><span class="mode-dot" style="background:#0077e6"></span>一次版防水範圍</button>
+    <button data-mode="elev" class="on"><span class="mode-dot" style="background:#e51919"></span>1F 軀體高程</button>
+    <button data-mode="wp"><span class="mode-dot" style="background:#0077e6"></span>景觀一次版防水</button>
     <button data-mode="iface"><span class="mode-dot" style="background:#ff2d55"></span>高低差防水介面</button>
+    <button data-mode="ramp"><span class="mode-dot" style="background:#ff9500"></span>車道防水檢討</button>
   </div>
 
   <!-- Measure HUD -->
@@ -47,8 +49,8 @@
     <div class="ic-grid">
       <div class="ic-cell"><small>結構高程 / 落差</small><strong id="icElev">-30 cm</strong></div>
       <div class="ic-cell"><small>面積 / 長度</small><strong id="icArea">757.62 m²</strong></div>
-      <div class="ic-cell"><small>一次版防水判定</small><strong id="icWp">必做聚脲防水</strong></div>
-      <div class="ic-cell"><small>依據圖說</small><strong id="icSrc">S207 + 10/29定案</strong></div>
+      <div class="ic-cell"><small>防水施作判定</small><strong id="icWp">必做聚脲防水</strong></div>
+      <div class="ic-cell"><small>資料來源</small><strong id="icSrc">Revit IFC 實模</strong></div>
     </div>
     <div id="icNote" class="ic-note"></div>
   </div>
@@ -58,9 +60,9 @@
     <div class="dock-seg" id="viewBar">
       <button data-v="sw" class="on">西南鳥瞰</button>
       <button data-v="ne">東北鳥瞰</button>
-      <button data-v="seCut">東南剖切</button>
-      <button data-v="swCut">西南車道剖切</button>
-      <button data-v="courtCut">中庭落差剖切</button>
+      <button data-v="swCut">西汽車道剖切</button>
+      <button data-v="seCut">東機車道剖切</button>
+      <button data-v="courtCut">中庭景觀剖切</button>
       <button data-v="top">俯視圖</button>
     </div>
     <span class="dock-sep"></span>
@@ -98,7 +100,8 @@
       <div class="tabs" id="panelTabs">
         <button type="button" data-tab="layers" class="on">圖層</button>
         <button type="button" data-tab="elev">高程</button>
-        <button type="button" data-tab="iface">防水介面</button>
+        <button type="button" data-tab="iface">一次版</button>
+        <button type="button" data-tab="ramp">車道防水</button>
         <button type="button" data-tab="section">3D剖切</button>
       </div>
     </div>
@@ -109,28 +112,31 @@
         <div class="kpi-grid">
           <div class="kpi"><div class="kpi-lbl">一次版室外水平防水</div><div class="kpi-num accent">1,486.26 m²</div></div>
           <div class="kpi"><div class="kpi-lbl">一次版總估算(含立面)</div><div class="kpi-num">1,928.06 m²</div></div>
-          <div class="kpi"><div class="kpi-lbl">高低差立面介面</div><div class="kpi-num danger">216.70 m²</div></div>
-          <div class="kpi"><div class="kpi-lbl">原土層(免做防水)</div><div class="kpi-num" style="color:#30d158">1,255.46 m²</div></div>
+          <div class="kpi"><div class="kpi-lbl">1F→B1F 汽車道斜面積</div><div class="kpi-num" style="color:#ff9500">447.55 m²</div></div>
+          <div class="kpi"><div class="kpi-lbl">1F→B1F 機車道斜面積</div><div class="kpi-num" style="color:#10b981">201.15 m²</div></div>
         </div>
 
-        <div class="sec-title">結構體與顯示圖層</div>
+        <div class="sec-title">Revit IFC 實模與防水圖層</div>
         <div class="card">
-          <label class="sw"><span class="sw-t">1F 結構樓板著色層<span class="sw-sub">依 S207 + 10/29 定案版真實標高</span></span><input type="checkbox" id="cSlabs" checked><span class="sw-trk"></span></label>
-          <label class="sw"><span class="sw-t">1F 高程 3D 標註<span class="sw-sub">平貼於各區樓板表面（GL 高程／斜版／反梁）</span></span><input type="checkbox" id="cLabels" checked><span class="sw-trk"></span></label>
-          <label class="sw"><span class="sw-t">3D 高低差防水立面帶<span class="sw-sub">垂直立面、止水墩與 B1F 外牆下翻</span></span><input type="checkbox" id="cIfaces"><span class="sw-trk"></span></label>
-          <label class="sw"><span class="sw-t">地下室結構（B1F～B5F＋連續壁）<span class="sw-sub">含柱網、大梁、B1~B5樓板與連續壁肋條</span></span><input type="checkbox" id="cBase" checked><span class="sw-trk"></span></label>
-          <label class="sw"><span class="sw-t">螺旋汽車車道＋東機車道<span class="sw-sub">西側雙車道與東側機車道（B1F～B5F）</span></span><input type="checkbox" id="cRamps" checked><span class="sw-trk"></span></label>
-          <label class="sw"><span class="sw-t">原土層範圍（開挖線外至地界）<span class="sw-sub">北側大廣場等原土層免防水區（1,255 m²）</span></span><input type="checkbox" id="cSoil"><span class="sw-trk"></span></label>
-          <label class="sw"><span class="sw-t">建築外牆線（A107 室內外分界）<span class="sw-sub">標示 A/B 棟與南側曲線大廳外牆輪廓</span></span><input type="checkbox" id="cBldgLine" checked><span class="sw-trk"></span></label>
-          <label class="sw"><span class="sw-t">1F 結構外牆（剖切示意）<span class="sw-sub">沿 A107 外牆線，牆厚 25cm、只畫 1.6m 高；深灰帶＝聚脲上翻 30cm</span></span><input type="checkbox" id="cF1Wall" checked><span class="sw-trk"></span></label>
-          <label class="sw"><span class="sw-t">結構軸線（1～8 / A～D）與 3D 標註</span><input type="checkbox" id="cGrids" checked><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">Revit 1F 結構樓板＋大梁＋增築梁<span class="sw-sub">BH13_軀體_20260103.ifc 真實 3D 軀體</span></span><input type="checkbox" id="cIfc1F" checked><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">S207+A107 一次版防水分區面<span class="sw-sub">依建築外牆線區分室外聚脲／室內免施作</span></span><input type="checkbox" id="cSlabs"><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">1F 高程 3D 標註<span class="sw-sub">平貼於各區樓板表面（GL 高程／斜版／車道）</span></span><input type="checkbox" id="cLabels" checked><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">3D 高低差防水立面帶（6 級）<span class="sw-sub">垂直立面、止水墩、B1F 外牆下翻與車道交界</span></span><input type="checkbox" id="cIfaces"><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">西側汽車車道＋截水溝＋階梯頂蓋<span class="sw-sub">1F→B1F 實模(+28↘-400)、1F/B1截水溝、4階頂蓋</span></span><input type="checkbox" id="cCarRamp" checked><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">東側機車車道＋頂板斜版＋BC-9<span class="sw-sub">21段真實斜坡(+130↘-400)、+168頂板、+232反梁</span></span><input type="checkbox" id="cScooterRamp" checked><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">地下室實模（BBS～B1F 柱梁板牆＋B2~B5車道）<span class="sw-sub">真實高程 -20.4/-17.6/-14.2/-10.8/-7.4/-4.0 m</span></span><input type="checkbox" id="cBase" checked><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">1F 結構柱（Revit 實模）<span class="sw-sub">1F 31 支結構柱（+0.4～+4.6m）</span></span><input type="checkbox" id="cF1Cols"><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">1F 建築外牆與聚脲上翻 30cm（A107）<span class="sw-sub">沿室內外分界線剖切 1.6m 高；深灰帶＝上翻 30cm</span></span><input type="checkbox" id="cF1Wall" checked><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">原土層範圍（開挖線外至地界）<span class="sw-sub">北側大廣場等原土層免防水區（1,255.46 m²）</span></span><input type="checkbox" id="cSoil"><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">汽車道 2.2m 淨高檢討包絡面<span class="sw-sub">Revit 淨高檢核面（高於車道面 +220cm）</span></span><input type="checkbox" id="cClearance"><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">真實結構軸線（IFC 1～8 / A～D）</span><input type="checkbox" id="cGrids" checked><span class="sw-trk"></span></label>
         </div>
 
-        <div class="sec-title">簡報視覺強化</div>
+        <div class="sec-title">簡報視覺控制</div>
         <div class="card">
           <div class="rng-row">
-            <div class="rng-top"><span>1F 高低差 Z 軸放大倍率</span><span class="rng-val" id="zScaleVal">1.5×</span></div>
-            <input type="range" id="zScale" min="1.0" max="3.0" step="0.1" value="1.5">
+            <div class="rng-top"><span>1F 高低差 Z 軸倍率（1.0×＝Revit真實比例）</span><span class="rng-val" id="zScaleVal">1.0×</span></div>
+            <input type="range" id="zScale" min="1.0" max="2.5" step="0.1" value="1.0">
           </div>
           <div class="row-item">
             <span style="font-size:12px;color:var(--ink-2)">簡報畫布底色</span>
@@ -145,33 +151,51 @@
 
       <!-- TAB 2: 高程定案圖例（可點擊篩選高亮） -->
       <section class="pane" data-pane="elev">
-        <div class="sec-title">1F 結構高程圖例（點擊可獨立高亮／取消）</div>
+        <div class="sec-title">1F 結構高程圖例（點擊獨立高亮／取消）</div>
         <div class="card" id="elevLegend"></div>
         <button id="elevReset" class="preset-btn" style="width:100%;text-align:center">顯示全部 1F 高程區</button>
       </section>
 
-      <!-- TAB 3: 一次版防水介面統計 -->
+      <!-- TAB 3: 景觀一次版防水介面統計 -->
       <section class="pane" data-pane="iface">
-        <div class="sec-title">一次版防水範圍與 6 級介面（點擊開關顯示）</div>
+        <div class="sec-title">一次版防水 6 級介面（點擊開關顯示）</div>
         <div class="card" id="ifaceLegend"></div>
-        <div class="sec-title">現場防漏五大關鍵重點</div>
+        <div class="sec-title">景觀一次版防漏五大關鍵重點</div>
         <div class="card" style="font-size:11.5px;color:var(--ink-2);line-height:1.55">
           <div><b style="color:#ff453a">1. 中庭 GL.-30 ↔ +135 (ΔH=165cm)</b>：全案最大垂直高差(L=18.87m)，陰陽角 R 角倒角＋不織布補強。</div>
           <div style="margin-top:5px"><b style="color:#ff453a">2. 南中庭兩處樹穴 GL.+15 ↔ +135 (120cm)</b>：緊鄰室內大廳，降版施工縫必加止水帶，聚脲滿噴上翻。</div>
           <div style="margin-top:5px"><b style="color:#ff2d55">3. 南側 GL.+135 零高差交界 (160.65m)</b>：一次版無高低差擋水，外牆線必一次澆置 RC 止水墩(高≥20cm)。</div>
           <div style="margin-top:5px"><b style="color:#32ade6">4. B1F 外牆下翻 50cm 收頭 (205.06m)</b>：北側 WB2 跨騎 5 座花台，垂直下翻＋壓條防原土層側滲。</div>
-          <div style="margin-top:5px"><b style="color:#ff9f0a">5. 西南定案修正 BC-0(+135) & WB3(+125/+145)</b>：已套用 10/29 定案版，西南外牆改上翻至反梁頂收頭。</div>
+          <div style="margin-top:5px"><b style="color:#ff9f0a">5. 西南角反梁 WB3(+125/+145) 與 BC-0</b>：Revit 實模 BC-0 梁頂 +155＋增築 +194.5（與 10/29 定案 +135 差異須現場核對圖版）。</div>
         </div>
       </section>
 
-      <!-- TAB 4: 3D 剖面箱 -->
+      <!-- TAB 4: 車道防水檢討（NEW! 依 Revit IFC 實模統計） -->
+      <section class="pane" data-pane="ramp">
+        <div class="sec-title">Revit 實模車道防水構件（點擊開關／雙擊飛近）</div>
+        <div class="card" id="rampLegend"></div>
+        <div class="preset-grid" style="margin-bottom:8px">
+          <button class="preset-btn" id="btnFlyCar" type="button">西汽車道特寫<span>截水溝＋階梯頂蓋＋轉彎</span></button>
+          <button class="preset-btn" id="btnFlyScooter" type="button">東機車道特寫<span>露天段＋頂板＋BC-9反梁</span></button>
+        </div>
+        <div class="sec-title">車道防水現場檢討五大重點</div>
+        <div class="card" style="font-size:11.5px;color:var(--ink-2);line-height:1.55">
+          <div><b style="color:#00f0ff">1. 西汽車道 1F/B1F 兩道截水溝</b>：1F 截水溝 (GL+20/-48，L=11.2m) 設於 GL+0 鋪面與車道頂端 +28 交界；B1F 截水溝 (GL-427，L=8.9m) 設於坡道底部，槽體防水須連續並上翻兩側壁。</div>
+          <div style="margin-top:5px"><b style="color:#d946ef">2. 西汽車道 4 階式頂蓋 (+194.5～+444.5cm)</b>：頂板 81.89 m²＋40cm 階梯擋牆 14.54 m² 全區露天受雨，每階陰陽角須滿做防水＋滴水線收頭，防雨水沿施工縫滲入車道。</div>
+          <div style="margin-top:5px"><b style="color:#ff9500">3. 西汽車道 1F→B1F 斜坡 (447.55 m²)</b>：北側入口＋頂蓋下段 200.41 m² 易受風雨帶水，轉彎下地下段 247.14 m² 位於西南斜版下方；斜坡防水工法／是否施作聚脲須 RFI 定案。</div>
+          <div style="margin-top:5px"><b style="color:#10b981">4. 東機車道北段露天斜坡 (+130↘-150，106.28 m²)</b>：A 軸入口至東南 BC-9 (+232) 之間無頂蓋直接淋雨！坡道面與東西兩側 RC 側壁交界必做上翻防水 (≥30cm) 及排水收頭。</div>
+          <div style="margin-top:5px"><b style="color:#ff453a">5. 東機車道頂板斜版 (+168→+25，27.78 m²)</b>：頂板屬景觀一次版聚脲防水區，須上翻至北側 BC-9 (+232) 及兩側斜梁 (+222/+168) 頂面收頭，避免漏水滴落下方機車道。</div>
+        </div>
+      </section>
+
+      <!-- TAB 5: 3D 剖面箱 -->
       <section class="pane" data-pane="section">
         <div class="sec-title">一鍵簡報剖切視角（比照 Revit Section Box）</div>
         <div class="preset-grid" id="secPresets">
           <button class="preset-btn on" data-sec="none">全棟展開<span>關閉剖切箱</span></button>
-          <button class="preset-btn" data-sec="se">東南 b2＋機車道<span>還原截圖 3 剖面</span></button>
-          <button class="preset-btn" data-sec="sw">西南螺旋車道<span>還原截圖 4 剖面</span></button>
-          <button class="preset-btn" data-sec="court">中央中庭深降版<span>展示 165cm 落差</span></button>
+          <button class="preset-btn" data-sec="sw">西汽車道剖切<span>截水溝＋頂蓋＋B1~B5車道</span></button>
+          <button class="preset-btn" data-sec="se">東機車道剖切<span>21段斜坡＋頂板＋BC-9</span></button>
+          <button class="preset-btn" data-sec="court">中央中庭深降版<span>展示 165cm 落差與樹穴</span></button>
         </div>
 
         <div class="sec-title">手動微調 3D 剖切範圍</div>
@@ -179,24 +203,24 @@
           <label class="sw"><span class="sw-t">啟用 3D 剖面箱裁切</span><input type="checkbox" id="cClipOn"><span class="sw-trk"></span></label>
           <label class="sw"><span class="sw-t">顯示剖面箱輔助框</span><input type="checkbox" id="cClipBox" checked><span class="sw-trk"></span></label>
           <div class="rng-row">
-            <div class="rng-top"><span>西側切面 (X Min)</span><span class="rng-val" id="vXMin">-46 m</span></div>
+            <div class="rng-top"><span>西側切面 (X Min)</span><span class="rng-val" id="vXMin">-46.0 m</span></div>
             <input type="range" id="rXMin" min="-46" max="44" step="0.5" value="-46">
           </div>
           <div class="rng-row">
-            <div class="rng-top"><span>東側切面 (X Max)</span><span class="rng-val" id="vXMax">+46 m</span></div>
+            <div class="rng-top"><span>東側切面 (X Max)</span><span class="rng-val" id="vXMax">+46.0 m</span></div>
             <input type="range" id="rXMax" min="-44" max="46" step="0.5" value="46">
           </div>
           <div class="rng-row">
-            <div class="rng-top"><span>北側切面 (Z Min)</span><span class="rng-val" id="vZMin">-26 m</span></div>
+            <div class="rng-top"><span>北側切面 (Z Min)</span><span class="rng-val" id="vZMin">-26.0 m</span></div>
             <input type="range" id="rZMin" min="-26" max="20" step="0.5" value="-26">
           </div>
           <div class="rng-row">
-            <div class="rng-top"><span>南側切面 (Z Max)</span><span class="rng-val" id="vZMax">+22 m</span></div>
+            <div class="rng-top"><span>南側切面 (Z Max)</span><span class="rng-val" id="vZMax">+22.0 m</span></div>
             <input type="range" id="rZMax" min="-20" max="22" step="0.5" value="22">
           </div>
           <div class="rng-row">
-            <div class="rng-top"><span>高度切面 (Y Max)</span><span class="rng-val" id="vYMax">+8.0 m</span></div>
-            <input type="range" id="rYMax" min="-18" max="8" step="0.2" value="8">
+            <div class="rng-top"><span>高度切面 (Y Max)</span><span class="rng-val" id="vYMax">+7.0 m</span></div>
+            <input type="range" id="rYMax" min="-20" max="7" step="0.2" value="7">
           </div>
         </div>
       </section>
