@@ -343,20 +343,20 @@
       }
     }
 
-    // 4D. Real IFC 1F Columns (toggleable, default OFF so 1F slabs are unobstructed)
+    // 4D. Real IFC 1F Columns (31 solid RC columns — ON by default so every perimeter column & canopy support is true solid!)
     {
       const geo = makeIfcGeometry('f1_cols', true);
       if (geo) {
         const b = IFC.buckets['f1_cols'];
-        const mat = makeMat({ color: 0x94a3b8, roughness: 0.65, transparent: true, opacity: 0.65 });
+        const mat = makeMat({ color: 0x9aa4b2, roughness: 0.58, metalness: 0.04, transparent: true, opacity: 0.96 });
         const mesh = new THREE.Mesh(geo, mat);
         mesh.userData = {
-          type: 'ifc', key: 'f1_cols', title: '1F 結構柱 (31 支)', tag: '1F 柱', color: '#64748b',
-          elev: '+40 ~ +460 cm', area: `${b.elems} 支`, wp: '柱邊防水上翻 30cm',
-          src: 'BH13_軀體_20260103.ifc', desc: '1F 室外範圍柱位周邊均須施作聚脲防水上翻 ≥30cm 並做陽角圓弧處理。'
+          type: 'ifc', key: 'f1_cols', title: '1F 實心結構柱 (Revit 實模 31 支)', tag: '1F 實心柱', color: '#64748b',
+          elev: 'GL+0/+40 ~ +460 cm', area: `${b.elems} 支`, wp: '柱邊防水上翻 30cm',
+          src: 'BH13_軀體_20260103.ifc', desc: '1F 全部 31 支實心 RC 柱（含西汽車道階梯頂蓋支撐柱 #80142 與 1 軸柱）；室外柱位周邊均須施作聚脲防水上翻 ≥30cm。'
         };
         grpF1Cols.add(mesh);
-        grpF1Cols.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), makeLineMat(0xe2e8f0, 0.55)));
+        grpF1Cols.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 28), makeLineMat(0xe2e8f0, 0.58)));
       }
     }
   }
@@ -956,6 +956,14 @@
       r.mat.needsUpdate = true;
     });
 
+    // 11B2. Solid 1F columns opacity per mode (crisp solid in elev/wp, translucent in ramp/iface)
+    grpF1Cols.traverse(o => {
+      if (o.isMesh && o.material) {
+        o.material.opacity = (currentMode === 'ramp' || currentMode === 'iface') ? 0.26 : 0.96;
+        o.material.needsUpdate = true;
+      }
+    });
+
     // 11C. Real IFC Ramps, Drains & Canopy
     ifcRampRecords.forEach(r => {
       const show = rampVisible[r.key] !== false;
@@ -1260,9 +1268,10 @@
   function setMode(mode) {
     currentMode = mode;
     document.querySelectorAll('#modeBar button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
-    const wantSlabs = (mode === 'wp');
-    const wantSoil  = (mode === 'wp');
-    const wantIface = (mode === 'iface' || mode === 'ramp');
+    const wantSlabs  = (mode === 'wp');
+    const wantSoil   = (mode === 'wp');
+    const wantIface  = (mode === 'iface' || mode === 'ramp');
+    const wantF1Wall = (mode === 'wp');
 
     document.getElementById('cSlabs').checked = wantSlabs;
     grpSlabs.visible = wantSlabs;
@@ -1270,6 +1279,8 @@
     grpSoil.visible = wantSoil;
     document.getElementById('cIfaces').checked = wantIface;
     grpIfaces.visible = wantIface;
+    document.getElementById('cF1Wall').checked = wantF1Wall;
+    grpF1Wall.visible = wantF1Wall;
 
     // In ramp mode, show only ramp interface ribbon cleanly unless user clicks others; in iface mode show all
     if (mode === 'ramp') {
@@ -1423,6 +1434,7 @@
 
   grpSlabs.visible = document.getElementById('cSlabs').checked;
   grpF1Cols.visible = document.getElementById('cF1Cols').checked;
+  grpF1Wall.visible = document.getElementById('cF1Wall').checked;
   grpClearance.visible = document.getElementById('cClearance').checked;
   grpIfaces.visible = document.getElementById('cIfaces').checked;
   setLabelsEnabled(document.getElementById('cLabels').checked);
