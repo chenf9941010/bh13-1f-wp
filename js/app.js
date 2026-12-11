@@ -40,16 +40,16 @@
   };
 
   const RAMP_META = {
-    'ramp_car_1f_entry':     { name: '西汽車道 1F 入口＋頂蓋下段', color: '#ff9500', elev: 'GL+28 → -256 cm', wp: '車道防水重點（待RFI）', src: 'IFC #76571', fly: [[-56, 14, -22], [-37, -1.5, -2]], desc: '西側汽車道北端自 1F 截水溝 (GL+28) 往南下坡至 BC-0 軸線，頂部 3.1m 為露天入口、中段受 4 階頂蓋遮蔽；風雨與車輛帶水集中區，須確認車道面防水層與止滑耐磨層介面。' },
-    'ramp_car_1f_curve':     { name: '西汽車道 西南轉彎→B1F 段',   color: '#eab308', elev: '-132 → -400 cm',  wp: '地下車道段＋施工縫止水', src: 'IFC #76571', fly: [[-54, 10, 34], [-32, -3.0, 9]], desc: '穿過 BC-0 後於西南角景觀斜版下方弧形轉彎東行降至 B1FL (-400)，銜接 B1F 截水溝 (#72782)；上方即西南角景觀斜版一次版防水區，雙重防漏重點。' },
+    'ramp_car_1f_entry':     { name: '西汽車道 1F 入口＋頂蓋下段', color: '#ff9500', elev: 'GL+28 → -256 cm', wp: '必做車道防水（1F→B1F）', src: 'IFC #76571', fly: [[-56, 14, -22], [-37, -1.5, -2]], desc: '1F→B1F 汽車道防水施作範圍上半段：自 1F 截水溝 (GL+28) 往南下坡至 BC-0 軸線（200.41 m²），須注意防水層與車道止滑耐磨層介面。' },
+    'ramp_car_1f_curve':     { name: '西汽車道 西南轉彎→B1F 段',   color: '#eab308', elev: '-132 → -400 cm',  wp: '必做車道防水（止於 B1F）', src: 'IFC #76571', fly: [[-54, 10, 34], [-32, -3.0, 9]], desc: '1F→B1F 汽車道防水施作範圍下半段（247.14 m²）：弧形轉彎東行降至 B1FL (-400) 銜接 B1F 截水溝 (#72782) 為止；B2F 以下免施作。' },
     'ramp_car_canopy_slabs': { name: '西汽車道 4 階式頂蓋版面',     color: '#c026d3', elev: '+194.5 ~ +444.5 cm', wp: '露天頂蓋必做防水', src: 'IFC #79912~79981', fly: [[-58, 12, 6], [-40, 3.0, -1]], desc: '西汽車道上方 4 階階梯式 30cm RC 頂蓋（+194.5 / +264.5 / +334.5 / +444.5 cm，水平頂面 81.89 m²），全區直接露天淋雨，須施作屋面級防水＋滴水線收頭。' },
     'ramp_car_canopy_walls': { name: '西汽車道 階梯擋牆 (40cm)',    color: '#e879f9', elev: '+194.5 ~ +584.5 cm', wp: '階梯立面防水上翻', src: 'IFC #80026~80118', fly: [[-58, 12, 6], [-40, 3.5, -1]], desc: '連接 4 階頂蓋之 5 道 40cm 厚 RC 階梯垂直立面牆（高 40~80cm），陰陽角必做 R 角補強＋防水滿刷上翻，防止台階施工縫滲水滴入汽車道。' },
     'drain_1f':              { name: '1F 汽車道入口截水溝',         color: '#00f0ff', elev: 'GL-47.8 ~ +20.2 cm', wp: '截水溝槽體防水連續', src: 'IFC #76596', fly: [[-48, 9, -22], [-37.5, -0.2, -11.4]], desc: '真實 IFC 1F 車道截水溝（寬約 11.20 m × 溝深 68 cm），位於北側 GL+0 景觀鋪面與汽車道入口 GL+28 交界，截水溝內壁及與 1F 一次版聚脲接縫須連續施作防倒灌。' },
-    'drain_b1f':             { name: 'B1F 汽車道底部截水溝',        color: '#22d3ee', elev: '-445.0 ~ -427.3 cm', wp: '底溝防水與集水坑銜接', src: 'IFC #72782', fly: [[-30, 4, 24], [-19.2, -4.3, 10]], desc: '真實 IFC B1F 汽車道底部截水溝（長 8.92 m），承接 1F→B1F 車道匯集之雨水與洗車水，槽底與 B1F 地坪交界須注意施工縫止水。' },
-    'ramp_scooter_1f_open':  { name: '東機車道 露天北段 (+130↘-150)', color: '#10b981', elev: 'GL+130 → -150 cm', wp: '★露天坡道優先防水', src: 'IFC #55333', fly: [[62, 14, -14], [40.5, 0.0, -2]], desc: '東側機車道自 A 軸入口 (GL+130) 往南直降段（長約 21 m，頂面積 106.28 m²），於 BC-9 (+232) 以北完全露天無頂蓋！雨水直接落於坡道面，坡面防水與東西兩側壁上翻 ≥30cm 為關鍵檢討項。' },
-    'ramp_scooter_1f_under': { name: '東機車道 東南轉彎→B1F 段',     color: '#06b6d4', elev: '-150 → -400 cm',  wp: '頂板遮蔽＋地下轉彎段', src: 'IFC #55333 (20段)', fly: [[58, 10, 26], [35.0, -2.5, 12]], desc: '穿過 BC-9 後進入東南角頂板斜版下方，沿圓弧 90° 轉向西側降至 B1FL (-400)（頂面積 94.88 m²）；上方頂板斜版防水攸關本段是否滲漏。' },
+    'drain_b1f':             { name: 'B1F 汽車道底部截水溝',        color: '#22d3ee', elev: '-445.0 ~ -427.3 cm', wp: '底溝防水收頭（止於 B1F）', src: 'IFC #72782', fly: [[-30, 4, 24], [-19.2, -4.3, 10]], desc: '真實 IFC B1F 汽車道底部截水溝（長 8.92 m），即 1F→B1F 車道防水施作終點線；槽體防水須連續並與 B1F 地坪施工縫止水銜接。' },
+    'ramp_scooter_1f_open':  { name: '東機車道 露天北段 (+130↘-150)', color: '#10b981', elev: 'GL+130 → -150 cm', wp: '必做車道防水（露天重點）', src: 'IFC #55333', fly: [[62, 14, -14], [40.5, 0.0, -2]], desc: '1F→B1F 東側機車道北段露天斜坡（106.28 m²，GL+130 → -150），BC-9 (+232) 以北無頂蓋直接淋雨，坡面防水與東西側壁上翻 ≥30cm 為重點。' },
+    'ramp_scooter_1f_under': { name: '東機車道 東南轉彎→B1F 段',     color: '#06b6d4', elev: '-150 → -400 cm',  wp: '必做車道防水（止於 B1F）', src: 'IFC #55333 (20段)', fly: [[58, 10, 26], [35.0, -2.5, 12]], desc: '1F→B1F 東側機車道東南轉彎至 B1FL (-400) 段（94.88 m²），與北段合計機車道防水施作面積 201.15 m²。' },
     'ramp_scooter_curb':     { name: '機車道頂板 (+168~+25)＋BC-9/斜梁', color: '#ff453a', elev: '+0 ~ +232 cm', wp: '景觀一次版聚脲＋反梁上翻', src: 'IFC #66630/#72569', fly: [[58, 12, 20], [41.0, 1.2, 9]], desc: '東南角機車道頂板斜版 (27.78 m²)＋北緣 BC-9 反梁 (+232 cm)＋西斜梁 (+222 cm)＋東斜梁 (+168 cm)，一次版聚脲防水須完整上翻至三側反梁頂面收頭！' },
-    'ramp_car_b2b5':         { name: 'B2F～B5F 地下迴轉汽車道',      color: '#64748b', elev: '-410 → -1790 cm', wp: '地下室車道結構參考', src: 'IFC 4層×53段', fly: [[-54, 4, 34], [-24, -11, 9]], desc: '真實 Revit B1F→B5F 四層雙向迴轉車道（212 分段，總斜面積 769.91 m²），供立體對位檢視車道開口、連續壁與地下室結構關聯。' }
+    'ramp_car_b2b5':         { name: 'B2F～B5F 地下車道（免施作）',   color: '#475569', elev: '-410 → -1790 cm', wp: '免做車道防水（僅參考）', src: 'IFC 4層×53段', fly: [[-54, 4, 34], [-24, -11, 9]], desc: 'B2F～B5F 地下室迴轉車道（769.91 m²）不在車道防水施作範圍內，車道防水模式預設隱藏，僅供結構參考（點擊圖例可手動開啟）。' }
   };
 
   // True 3D elevation evaluator for S207 overlay polygons
@@ -964,17 +964,17 @@
       }
     });
 
-    // 11C. Real IFC Ramps, Drains & Canopy
+    // 11C. Real IFC Ramps, Drains & Canopy (B2F~B5F auto-hidden in ramp WP mode unless manually toggled)
     ifcRampRecords.forEach(r => {
       const show = rampVisible[r.key] !== false;
       r.mesh.visible = show;
       r.edges.visible = show;
       if (currentMode === 'ramp') {
         r.mat.color.set(r.meta.color);
-        r.mat.opacity = (r.key === 'ramp_car_b2b5') ? 0.58 : 0.96;
+        r.mat.opacity = (r.key === 'ramp_car_b2b5') ? 0.25 : 0.96;
         r.mat.emissive.set(r.key.startsWith('drain_') ? r.meta.color : '#000000');
         r.mat.emissiveIntensity = r.key.startsWith('drain_') ? 0.45 : 0.08;
-        r.edgeMat.opacity = 0.85;
+        r.edgeMat.opacity = (r.key === 'ramp_car_b2b5') ? 0.22 : 0.85;
       } else if (currentMode === 'wp') {
         r.mat.color.set(r.key === 'ramp_car_b2b5' ? '#6b7280' : r.meta.color);
         r.mat.opacity = r.key === 'ramp_car_b2b5' ? 0.55 : 0.92;
@@ -1243,8 +1243,10 @@
       }
       if (key === 'drain_1f') valTxt = 'L=11.2 m';
       if (key === 'drain_b1f') valTxt = 'L=8.9 m';
+      if (key === 'ramp_car_b2b5') valTxt = '免施作';
       const row = document.createElement('div');
       row.className = 'leg-item';
+      row.dataset.rkey = key;
       row.title = '單擊開關顯示｜雙擊鏡頭飛近檢視';
       row.innerHTML = `<div class="leg-left"><span class="swatch" style="background:${m.color}"></span><div><div class="leg-name">${m.name}</div><div class="leg-sub">${m.elev}</div></div></div><div class="leg-val">${valTxt}</div>`;
       row.addEventListener('click', () => {
@@ -1282,20 +1284,28 @@
     document.getElementById('cF1Wall').checked = wantF1Wall;
     grpF1Wall.visible = wantF1Wall;
 
-    // In ramp mode, show only ramp interface ribbon cleanly unless user clicks others; in iface mode show all
+    // In ramp mode, focus strictly on 1F->B1F ramps (auto-hide B2F~B5F ramps which do not need WP!)
     if (mode === 'ramp') {
+      rampVisible['ramp_car_b2b5'] = false;
+      const b2Row = document.querySelector('#rampLegend .leg-item[data-rkey="ramp_car_b2b5"]');
+      if (b2Row) b2Row.classList.add('dim');
       Object.keys(IFACE_META).forEach(cat => {
         const show = (cat === 'WP1_介面_車道與斜坡交界線');
         if (ifaceGroups[cat]) ifaceGroups[cat].visible = show;
       });
       openTab('ramp');
-    } else if (mode === 'iface') {
-      Object.keys(IFACE_META).forEach(cat => {
-        if (ifaceGroups[cat]) ifaceGroups[cat].visible = ifaceVisible[cat];
-      });
-      openTab('iface');
-    } else if (mode === 'wp') {
-      openTab('layers');
+    } else {
+      rampVisible['ramp_car_b2b5'] = true;
+      const b2Row = document.querySelector('#rampLegend .leg-item[data-rkey="ramp_car_b2b5"]');
+      if (b2Row) b2Row.classList.remove('dim');
+      if (mode === 'iface') {
+        Object.keys(IFACE_META).forEach(cat => {
+          if (ifaceGroups[cat]) ifaceGroups[cat].visible = ifaceVisible[cat];
+        });
+        openTab('iface');
+      } else if (mode === 'wp') {
+        openTab('layers');
+      }
     }
     applyVisualMode();
   }

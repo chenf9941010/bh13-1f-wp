@@ -112,8 +112,8 @@
         <div class="kpi-grid">
           <div class="kpi"><div class="kpi-lbl">一次版室外水平防水</div><div class="kpi-num accent">1,486.26 m²</div></div>
           <div class="kpi"><div class="kpi-lbl">一次版總估算(含立面)</div><div class="kpi-num">1,928.06 m²</div></div>
-          <div class="kpi"><div class="kpi-lbl">1F→B1F 汽車道斜面積</div><div class="kpi-num" style="color:#ff9500">447.55 m²</div></div>
-          <div class="kpi"><div class="kpi-lbl">1F→B1F 機車道斜面積</div><div class="kpi-num" style="color:#10b981">201.15 m²</div></div>
+          <div class="kpi"><div class="kpi-lbl">1F→B1F 車道防水(汽+機)</div><div class="kpi-num" style="color:#ff9500">648.70 m²</div></div>
+          <div class="kpi"><div class="kpi-lbl">汽車 447.6 ／ 機車 201.2</div><div class="kpi-num" style="color:#10b981">僅 1F→B1F</div></div>
         </div>
 
         <div class="sec-title">Revit IFC 實模與防水圖層</div>
@@ -170,20 +170,20 @@
         </div>
       </section>
 
-      <!-- TAB 4: 車道防水檢討（NEW! 依 Revit IFC 實模統計） -->
+      <!-- TAB 4: 車道防水檢討（僅 1F→B1F，依 Revit IFC 實模統計） -->
       <section class="pane" data-pane="ramp">
-        <div class="sec-title">Revit 實模車道防水構件（點擊開關／雙擊飛近）</div>
+        <div class="sec-title">1F→B1F 車道防水施作範圍（B2F 以下免施作）</div>
         <div class="card" id="rampLegend"></div>
         <div class="preset-grid" style="margin-bottom:8px">
-          <button class="preset-btn" id="btnFlyCar" type="button">西汽車道特寫<span>截水溝＋階梯頂蓋＋轉彎</span></button>
-          <button class="preset-btn" id="btnFlyScooter" type="button">東機車道特寫<span>露天段＋頂板＋BC-9反梁</span></button>
+          <button class="preset-btn" id="btnFlyCar" type="button">西汽車道特寫<span>1F→B1F 截水溝＋頂蓋</span></button>
+          <button class="preset-btn" id="btnFlyScooter" type="button">東機車道特寫<span>1F→B1F 露天＋頂板</span></button>
         </div>
-        <div class="sec-title">車道防水現場檢討五大重點</div>
+        <div class="sec-title">1F→B1F 車道防水現場檢討五大重點</div>
         <div class="card" style="font-size:11.5px;color:var(--ink-2);line-height:1.55">
-          <div><b style="color:#00f0ff">1. 西汽車道 1F/B1F 兩道截水溝</b>：1F 截水溝 (GL+20/-48，L=11.2m) 設於 GL+0 鋪面與車道頂端 +28 交界；B1F 截水溝 (GL-427，L=8.9m) 設於坡道底部，槽體防水須連續並上翻兩側壁。</div>
+          <div><b style="color:#00f0ff">1. 西汽車道 1F/B1F 兩道截水溝</b>：1F 截水溝 (GL+20/-48，L=11.2m) 設於 GL+0 鋪面與車道頂端 +28 交界；B1F 截水溝 (GL-427，L=8.9m) 設於 1F→B1F 坡道底部，槽體防水須連續並上翻兩側壁。</div>
           <div style="margin-top:5px"><b style="color:#d946ef">2. 西汽車道 4 階式頂蓋 (+194.5～+444.5cm)</b>：頂板 81.89 m²＋40cm 階梯擋牆 14.54 m² 全區露天受雨，每階陰陽角須滿做防水＋滴水線收頭，防雨水沿施工縫滲入車道。</div>
-          <div style="margin-top:5px"><b style="color:#ff9500">3. 西汽車道 1F→B1F 斜坡 (447.55 m²)</b>：北側入口＋頂蓋下段 200.41 m² 易受風雨帶水，轉彎下地下段 247.14 m² 位於西南斜版下方；斜坡防水工法／是否施作聚脲須 RFI 定案。</div>
-          <div style="margin-top:5px"><b style="color:#10b981">4. 東機車道北段露天斜坡 (+130↘-150，106.28 m²)</b>：A 軸入口至東南 BC-9 (+232) 之間無頂蓋直接淋雨！坡道面與東西兩側 RC 側壁交界必做上翻防水 (≥30cm) 及排水收頭。</div>
+          <div style="margin-top:5px"><b style="color:#ff9500">3. 西汽車道 1F→B1F 斜坡 (447.55 m²，必做)</b>：僅施作 1F→B1F（入口＋頂蓋下段 200.41 m²、西南轉彎至 B1F 截水溝段 247.14 m²），B2F～B5F 地下車道免做車道防水。</div>
+          <div style="margin-top:5px"><b style="color:#10b981">4. 東機車道 1F→B1F 斜坡 (201.15 m²，必做)</b>：北段露天斜坡 (+130↘-150，106.28 m²) 直接淋雨，東南轉彎至 B1F (-150↘-400，94.88 m²)；坡道面與東西兩側 RC 側壁交界必做上翻防水 (≥30cm)。</div>
           <div style="margin-top:5px"><b style="color:#ff453a">5. 東機車道頂板斜版 (+168→+25，27.78 m²)</b>：頂板屬景觀一次版聚脲防水區，須上翻至北側 BC-9 (+232) 及兩側斜梁 (+222/+168) 頂面收頭，避免漏水滴落下方機車道。</div>
         </div>
       </section>
