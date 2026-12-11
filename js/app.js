@@ -8,7 +8,7 @@
 
   // ===== 1. ELEVATION, WATERPROOFING & RAMP METADATA =====
   const ELEV_META = {
-    'GL+135':      { label: 'GL. +135',           color: '#ff1e7a', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.35, desc: 'A/B 棟南側、曲線大廳樓板；南側室外段與室內零高差須設一次澆置 RC 止水墩(高≥20cm)！' },
+    'GL+135':      { label: 'GL. +135',           color: '#ff1e7a', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.35, desc: 'A/B 棟南側、曲線大廳樓板；南側室外段與室內零高差須設一次吊模 RC 止水墩（模型先採示意尺寸，待會圖定案）並由一次版防水滾塗上翻至窗框崁縫！' },
     'GL+130':      { label: 'GL. +130',           color: '#e52222', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.30, desc: 'B 棟東側店舖 6 及東南外緣區；與東南 GL.+0 落差達 130 cm。' },
     'GL+100':      { label: 'GL. +100',           color: '#ff521b', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.00, desc: 'B 棟北側店舖 3／店舖 5 樓板；與北側中庭 GL.-30 落差達 130 cm。' },
     'GL+95':       { label: 'GL. +95 (BA-3)',     color: '#f57c00', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.95, desc: 'B 棟北側 A 軸 BA-3 梁頂增築；與北側 GL.-30 落差 125 cm。' },
@@ -34,7 +34,7 @@
     'WP1_介面_超高落差立面_100至232cm': { name: '超高落差立面 (100~232cm)', color: '#ff2222', len: '139.04 m', area: '162.55 m²', desc: '中庭 165cm、中庭南 120cm、樹穴 120cm、B棟北 125~130cm、BC-0、WB3(+145)。立面滿噴聚脲＋陰陽角R角補強。' },
     'WP1_介面_中高落差立面_50至95cm':   { name: '中高落差立面 (50~95cm)',   color: '#ff8800', len: '66.22 m',  area: '45.36 m²',  desc: '東南 b2 弧形梁 90cm、A棟北 BA-2 80cm、西南 WB3(+125) 40~95cm。' },
     'WP1_介面_低落差與梁頂_15至45cm':   { name: '低落差與梁頂 (15~45cm)',   color: '#b43cff', len: '27.85 m',  area: '8.79 m²',   desc: '西北 GL.+0↔+30 梁頂、GL.-30↔+0、中庭南 +90↔+135。' },
-    'WP1_介面_同高程室內外止水界線':    { name: '同高程室內外零落差 (止水墩)', color: '#ff2d78', len: '351.20 m', area: '105.36 m²', desc: '★最易漏水盲點！南側 GL.+135 達 160.65m 室內外零高差，外牆線必一次澆置 RC 止水墩(高≥20cm)＋上翻 30cm。' },
+    'WP1_介面_同高程室內外止水界線':    { name: '同高程室內外零落差 (止水墩)', color: '#ff2d78', len: '351.20 m', area: '105.36 m²', desc: '★最易漏水盲點！南側 GL.+135 達 160.65m 室內外零高差，須於一次版防水前先完成一次吊模 RC 止水墩（模型先採示意，實際高度依 MO 檢討定案）與帷幕立框崁縫，再將一次版防水滾塗上翻止水墩外側至崁縫收頭。' },
     'WP1_介面_B1F外牆下翻收頭線':       { name: 'B1F 外牆下翻 50cm 收頭',    color: '#00b4d8', len: '205.06 m', area: '102.53 m²', desc: '對原土層外牆邊界（北側 WB2 71.97m 跨騎 5 座花台），一次版聚脲須垂直下翻外牆 ≥50cm＋壓條保護板。' },
     'WP1_介面_車道與斜坡交界線':        { name: '車道與斜坡交界 (收頭30cm)',  color: '#ffd000', len: '57.35 m',  area: '17.21 m²',  desc: '西汽車道與東機車道側壁／截水溝交界，須確認上翻收頭與排水工法。' }
   };
@@ -130,6 +130,7 @@
   // State
   let currentMode = 'elev'; // 'elev' | 'wp' | 'iface' | 'ramp'
   let zScale = 1.0;         // Default 1.0x = exact 1:1 Revit scale!
+  let curbH = 0.15;         // Schematic 1F RC curb height in meters (15cm default, adjustable 5~25cm)
   let isolatedElev = null;
   const ifaceVisible = {};
   Object.keys(IFACE_META).forEach(k => ifaceVisible[k] = true);
@@ -153,12 +154,14 @@
   const grpIfaces      = new THREE.Group(); // 612 3D vertical WP interface ribbons
   const grpLabels      = new THREE.Group(); // Flat surface-stamped 3D elevation labels
   const grpSoil        = new THREE.Group(); // Original soil ring (1,255.46 m²)
-  const grpF1Wall      = new THREE.Group(); // A107 1F exterior wall + 30cm polyurea upturn band
+  const grpCurb        = new THREE.Group(); // Step 1: Schematic 1F cast-in-place RC waterproof curb (先已完成)
+  const grpCurtain     = new THREE.Group(); // Step 2: Completed 1F curtain wall / floor-to-ceiling window + mortar seam
+  const grpCurbWp      = new THREE.Group(); // Step 3: 1F primary-slab waterproofing rolled up curb outer face to window seam
   const grpGrids       = new THREE.Group(); // Exact IFC structural grids (1~8, A~D)
   const grpMeasure     = new THREE.Group();
   scene.add(
     grpBase, grpIfc1F, grpF1Cols, grpCarRamp, grpScooterRamp, grpClearance,
-    grpSlabs, grpIfaces, grpLabels, grpSoil, grpF1Wall, grpGrids, grpMeasure
+    grpSlabs, grpIfaces, grpLabels, grpSoil, grpCurb, grpCurtain, grpCurbWp, grpGrids, grpMeasure
   );
 
   // Helpers
@@ -656,8 +659,16 @@
     });
   }
 
-  // A107 1F Exterior Wall (1.6m cutaway) + 30cm Polyurea Upturn Band
-  const F1_WALL_T = 0.25, F1_WALL_H = 1.6, WP_UP = 0.30;
+  // ===== 8B. 1F SCHEMATIC RC CURB + COMPLETED CURTAIN WALL/WINDOW + PRIMARY-SLAB WP ROLL-UP =====
+  // Real field sequence:
+  //   Step 1 (grpCurb):    一次吊模 RC 止水墩先已完成（示意寬 15cm × 可調高 5~25cm，實際尺寸待會圖定案）
+  //   Step 2 (grpCurtain): 帷幕／落地窗框與下緣泥漿崁縫(3cm)坐落於止水墩上已完成（早於一次版防水）
+  //   Step 3 (grpCurbWp):  一次版防水(5mm PU/聚脲)由室外一次版連續滾塗上翻降版側壁＋止水墩外側，陰角內滾 R 角並收頭於窗框崁縫處
+  const CURB_W = 0.15;     // 示意止水墩寬度 15 cm
+  const GROUT_H = 0.03;    // 下緣泥漿崁縫高 3 cm（防水上翻收頭線）
+  const SILL_H = 0.07;     // 窗框下橫料高 7 cm
+  const CURTAIN_H = 2.00;  // 帷幕／落地窗剖切示意總高 2.0 m
+
   function pip(pt, loop) {
     let c = false;
     for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
@@ -666,46 +677,322 @@
     }
     return c;
   }
-  function indoorElevAt(x, z) {
+  function slabElevAtStatus(x, z, targetStatus) {
     for (const sg of D.slabs) {
-      if (sg.Status !== 'INDOOR') continue;
-      for (const pl of (sg.Polys || [])) if (pip([x, z], pl.o)) return evalSlabY(sg.Sid, x, z);
+      if (sg.Status !== targetStatus || sg.Sid === 'RAMP') continue;
+      for (const pl of (sg.Polys || [])) {
+        if (pip([x, z], pl.o)) {
+          let inHole = false;
+          if (pl.h) {
+            for (const hl of pl.h) { if (pip([x, z], hl)) { inHole = true; break; } }
+          }
+          if (!inHole) return evalSlabY(sg.Sid, x, z);
+        }
+      }
     }
     return null;
   }
-  let f1WallMatRef = null;
-  function rebuildF1Walls() {
-    while (grpF1Wall.children.length) grpF1Wall.remove(grpF1Wall.children[0]);
-    const wallMat = makeMat({ color: 0xc9ccd2, roughness: 0.9, metalness: 0.0, transparent: true, opacity: 0.88 });
-    f1WallMatRef = wallMat;
-    const wpMat = makeMat({ color: 0x1f2937, roughness: 0.35, metalness: 0.1 });
-    const edgeMat = makeLineMat(0x5b6270, 0.55);
+  function indoorElevAt(x, z) {
+    return slabElevAtStatus(x, z, 'INDOOR');
+  }
+  function outdoorElevAt(x, z) {
+    return slabElevAtStatus(x, z, 'WP_OUTDOOR');
+  }
+
+  function pushQuad(arr, a, b, c, d) {
+    arr.push(
+      a[0], a[1], a[2],  b[0], b[1], b[2],  c[0], c[1], c[2],
+      a[0], a[1], a[2],  c[0], c[1], c[2],  d[0], d[1], d[2]
+    );
+  }
+  function pushBoxPrism(arr, cx, cy, cz, w, h, d, ux, uz, nx, nz) {
+    const hw = w * 0.5, hh = h * 0.5, hd = d * 0.5;
+    const pt = (su, sy, sn) => [
+      cx + ux * (su * hw) + nx * (sn * hd),
+      cy + sy * hh,
+      cz + uz * (su * hw) + nz * (sn * hd)
+    ];
+    const p000 = pt(-1, -1, -1), p100 = pt(1, -1, -1), p101 = pt(1, -1, 1), p001 = pt(-1, -1, 1);
+    const p010 = pt(-1,  1, -1), p110 = pt(1,  1, -1), p111 = pt(1,  1, 1), p011 = pt(-1,  1, 1);
+    pushQuad(arr, p000, p100, p110, p010); // outer
+    pushQuad(arr, p101, p001, p011, p111); // inner
+    pushQuad(arr, p010, p110, p111, p011); // top
+    pushQuad(arr, p001, p101, p100, p000); // bottom
+    pushQuad(arr, p001, p000, p010, p011); // start cap
+    pushQuad(arr, p100, p101, p111, p110); // end cap
+  }
+  function makeMergedMesh(posArr, mat, ud) {
+    if (!posArr.length) return null;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, mat);
+    if (ud) mesh.userData = ud;
+    return mesh;
+  }
+
+  let curtainGlassMatRef = null;
+  function rebuildF1CurbAndCurtain() {
+    while (grpCurb.children.length) grpCurb.remove(grpCurb.children[0]);
+    while (grpCurtain.children.length) grpCurtain.remove(grpCurtain.children[0]);
+    while (grpCurbWp.children.length) grpCurbWp.remove(grpCurbWp.children[0]);
+
+    const curbPos = [], curbTopLines = [];
+    const groutPos = [], framePos = [], glassPos = [];
+    const wpOuterPos = [], wpTopLines = [], wpInnerPos = [];
+
     const L = D.bldgLoop, n = L.length;
+    const curbCm = Math.round(curbH * 100);
+    let accumArc = 0;
+    let prevUx = null, prevUz = null;
+    let lastValidIn = 1.35;
+
     for (let i = 0; i < n; i++) {
       const a = L[i], b = L[(i + 1) % n];
       const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
-      if (len < 0.05) continue;
+      if (len < 0.04) continue;
       const ux = dx / len, uz = dz / len;
       let nx = -uz, nz = ux;
-      const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+      const mx = (a[0] + b[0]) * 0.5, mz = (a[1] + b[1]) * 0.5;
       if (!pip([mx + nx * 0.3, mz + nz * 0.3], L)) { nx = -nx; nz = -nz; }
-      let e = indoorElevAt(mx + nx * 0.6, mz + nz * 0.6);
-      if (e === null) e = 1.35;
-      const y0 = toWorldY(e), yW = toWorldY(e + F1_WALL_H), yB = toWorldY(e + WP_UP);
-      const ang = Math.atan2(dz, dx);
-      const wg = new THREE.BoxGeometry(len + F1_WALL_T, yW - y0, F1_WALL_T);
-      const wm = new THREE.Mesh(wg, wallMat);
-      wm.position.set(mx + nx * F1_WALL_T / 2, (y0 + yW) / 2, mz + nz * F1_WALL_T / 2);
-      wm.rotation.y = -ang;
-      grpF1Wall.add(wm);
-      const el = new THREE.LineSegments(new THREE.EdgesGeometry(wg), edgeMat);
-      el.position.copy(wm.position); el.rotation.copy(wm.rotation); grpF1Wall.add(el);
-      const bg = new THREE.BoxGeometry(len + 0.06, yB - y0, 0.04);
-      const bm = new THREE.Mesh(bg, wpMat);
-      bm.position.set(mx - nx * 0.02, (y0 + yB) / 2, mz - nz * 0.02);
-      bm.rotation.y = -ang;
-      grpF1Wall.add(bm);
+
+      // Determine indoor structural slab elevation (SL) & outdoor 1F primary slab elevation
+      let eIn = indoorElevAt(mx + nx * 0.28, mz + nz * 0.28);
+      if (eIn === null) eIn = indoorElevAt(mx + nx * 0.65, mz + nz * 0.65);
+      if (eIn === null) eIn = lastValidIn;
+      else lastValidIn = eIn;
+
+      let eOut = outdoorElevAt(mx - nx * 0.50, mz - nz * 0.50);
+      if (eOut === null) eOut = outdoorElevAt(mx - nx * 0.25, mz - nz * 0.25);
+      if (eOut === null) eOut = outdoorElevAt(mx - nx * 1.05, mz - nz * 1.05);
+      const hasOutdoorWp = (eOut !== null);
+      if (eOut === null || eOut > eIn) eOut = eIn;
+
+      const yIn      = toWorldY(eIn) + 0.015;
+      const yCurbTop = toWorldY(eIn + curbH) + 0.015;
+      const yGrout   = toWorldY(eIn + curbH + GROUT_H) + 0.015;
+      const ySillTop = toWorldY(eIn + curbH + GROUT_H + SILL_H) + 0.015;
+      const yTop     = toWorldY(eIn + curbH + CURTAIN_H) + 0.015;
+      const yTopRailBot = yTop - 0.06;
+      const yOut     = toWorldY(eOut) + 0.042;
+
+      // Slight miter overlap at segment ends so corners seal cleanly
+      const pad = 0.03;
+      const ax = a[0] - ux * pad, az = a[1] - uz * pad;
+      const bx = b[0] + ux * pad, bz = b[1] + uz * pad;
+
+      // ---- Step 1: 示意一次吊模 RC 止水墩 (width CURB_W inward from bldgLoop) ----
+      const oa0 = [ax, yIn, az], ob0 = [bx, yIn, bz];
+      const oa1 = [ax, yCurbTop, az], ob1 = [bx, yCurbTop, bz];
+      const ia0 = [ax + nx * CURB_W, yIn, az + nz * CURB_W];
+      const ib0 = [bx + nx * CURB_W, yIn, bz + nz * CURB_W];
+      const ia1 = [ax + nx * CURB_W, yCurbTop, az + nz * CURB_W];
+      const ib1 = [bx + nx * CURB_W, yCurbTop, bz + nz * CURB_W];
+      pushQuad(curbPos, oa0, ob0, ob1, oa1); // outer face
+      pushQuad(curbPos, ib0, ia0, ia1, ib1); // inner face
+      pushQuad(curbPos, oa1, ob1, ib1, ia1); // top face
+      curbTopLines.push(a[0], yCurbTop + 0.006, a[1], b[0], yCurbTop + 0.006, b[1]);
+      curbTopLines.push(a[0] + nx * CURB_W, yCurbTop + 0.006, a[1] + nz * CURB_W, b[0] + nx * CURB_W, yCurbTop + 0.006, b[1] + nz * CURB_W);
+
+      // ---- Step 2: 已完工帷幕／落地窗下緣泥漿崁縫(3cm) + 金屬下橫料/上橫料/立柱 + 玻璃 ----
+      // 2a. Mortar grout seam (centered on curb, 0.02..0.13 inward)
+      const gOut = 0.015, gIn = CURB_W - 0.015;
+      const go0 = [ax + nx * gOut, yCurbTop, az + nz * gOut], go1 = [bx + nx * gOut, yCurbTop, bz + nz * gOut];
+      const go2 = [bx + nx * gOut, yGrout,   bz + nz * gOut], go3 = [ax + nx * gOut, yGrout,   az + nz * gOut];
+      const gi0 = [ax + nx * gIn,  yCurbTop, az + nz * gIn],  gi1 = [bx + nx * gIn,  yCurbTop, bz + nz * gIn];
+      const gi2 = [bx + nx * gIn,  yGrout,   bz + nz * gIn],  gi3 = [ax + nx * gIn,  yGrout,   az + nz * gIn];
+      pushQuad(groutPos, go0, go1, go2, go3);
+      pushQuad(groutPos, gi1, gi0, gi3, gi2);
+      pushQuad(groutPos, go3, go2, gi2, gi3);
+
+      // 2b. Sill rail + cutaway top rail
+      const fOut = 0.025, fIn = CURB_W - 0.025;
+      const addRail = (yBot, yHi) => {
+        const ro0 = [ax + nx * fOut, yBot, az + nz * fOut], ro1 = [bx + nx * fOut, yBot, bz + nz * fOut];
+        const ro2 = [bx + nx * fOut, yHi,  bz + nz * fOut], ro3 = [ax + nx * fOut, yHi,  az + nz * fOut];
+        const ri0 = [ax + nx * fIn,  yBot, az + nz * fIn],  ri1 = [bx + nx * fIn,  yBot, bz + nz * fIn];
+        const ri2 = [bx + nx * fIn,  yHi,  bz + nz * fIn],  ri3 = [ax + nx * fIn,  yHi,  az + nz * fIn];
+        pushQuad(framePos, ro0, ro1, ro2, ro3);
+        pushQuad(framePos, ri1, ri0, ri3, ri2);
+        pushQuad(framePos, ro3, ro2, ri2, ri3);
+        pushQuad(framePos, ri0, ri1, ro1, ro0);
+      };
+      addRail(yGrout, ySillTop);
+      addRail(yTopRailBot, yTop);
+
+      // Vertical mullions every ~1.8m or sharp corner (>22 deg)
+      const isCorner = (prevUx !== null) && ((prevUx * ux + prevUz * uz) < 0.925);
+      if (isCorner) {
+        const midX = a[0] + nx * (CURB_W * 0.5), midZ = a[1] + nz * (CURB_W * 0.5);
+        pushBoxPrism(framePos, midX, (ySillTop + yTopRailBot) * 0.5, midZ, 0.08, yTopRailBot - ySillTop, 0.11, ux, uz, nx, nz);
+        accumArc = 0;
+      }
+      let segPos = 1.8 - accumArc;
+      while (segPos < len) {
+        const px = a[0] + ux * segPos + nx * (CURB_W * 0.5);
+        const pz = a[1] + uz * segPos + nz * (CURB_W * 0.5);
+        pushBoxPrism(framePos, px, (ySillTop + yTopRailBot) * 0.5, pz, 0.07, yTopRailBot - ySillTop, 0.11, ux, uz, nx, nz);
+        segPos += 1.8;
+      }
+      accumArc = (accumArc + len) % 1.8;
+      prevUx = ux; prevUz = uz;
+
+      // 2c. Translucent glass pane along centerline
+      const gMid = CURB_W * 0.5;
+      pushQuad(
+        glassPos,
+        [a[0] + nx * gMid, ySillTop,    a[1] + nz * gMid],
+        [b[0] + nx * gMid, ySillTop,    b[1] + nz * gMid],
+        [b[0] + nx * gMid, yTopRailBot, b[1] + nz * gMid],
+        [a[0] + nx * gMid, yTopRailBot, a[1] + nz * gMid]
+      );
+
+      // ---- Step 3: 一次版防水連續滾塗上翻止水墩外側 → 直達窗框下緣崁縫 (東源 09-02-07) ----
+      // Offset 2.2cm outward from RC curb outer face so zero z-fighting with concrete
+      const wOff = 0.024;
+      const wxA = ax - nx * wOff, wzA = az - nz * wOff;
+      const wxB = bx - nx * wOff, wzB = bz - nz * wOff;
+      const yWpTop = yGrout; // Rolls up over RC curb outer face right to mortar grout seam!
+
+      // Vertical waterproof roll-up membrane (from outdoor primary slab yOut up over drop wall + RC curb to window seam)
+      pushQuad(
+        wpOuterPos,
+        [wxA, yOut,   wzA],
+        [wxB, yOut,   wzB],
+        [wxB, yWpTop, wzB],
+        [wxA, yWpTop, wzA]
+      );
+      // Small horizontal lip lapping onto top outer edge of curb into grout joint (1.8cm)
+      pushQuad(
+        wpOuterPos,
+        [wxA, yWpTop, wzA],
+        [wxB, yWpTop, wzB],
+        [bx + nx * 0.015, yWpTop, bz + nz * 0.015],
+        [ax + nx * 0.015, yWpTop, az + nz * 0.015]
+      );
+      // Outdoor R-corner chamfer & horizontal lap onto outdoor primary slab (28cm) so roll-up continuity is crystal clear
+      if (hasOutdoorWp) {
+        const rOff = 0.075, lapOff = 0.30;
+        const rxA = ax - nx * rOff, rzA = az - nz * rOff;
+        const rxB = bx - nx * rOff, rzB = bz - nz * rOff;
+        const lxA = ax - nx * lapOff, lzA = az - nz * lapOff;
+        const lxB = bx - nx * lapOff, lzB = bz - nz * lapOff;
+        // 45° R-corner fillet at base of drop/curb
+        pushQuad(
+          wpOuterPos,
+          [rxA, yOut,        rzA],
+          [rxB, yOut,        rzB],
+          [wxB, yOut + 0.06, wzB],
+          [wxA, yOut + 0.06, wzA]
+        );
+        // Horizontal lap band on outdoor slab
+        pushQuad(
+          wpOuterPos,
+          [lxA, yOut, lzA],
+          [lxB, yOut, lzB],
+          [rxB, yOut, rzB],
+          [rxA, yOut, rzA]
+        );
+      }
+      // Glowing termination line at window grout joint
+      wpTopLines.push(wxA, yWpTop + 0.008, wzA, wxB, yWpTop + 0.008, wzB);
+
+      // 3b. Indoor-side aqueous PU corner strip (建設新增室內陰角水性PU，上翻止水墩內側，依東源 09-02-07)
+      const inOff = CURB_W + 0.018;
+      const inLap = CURB_W + 0.16;
+      const ixA = ax + nx * inOff, izA = az + nz * inOff;
+      const ixB = bx + nx * inOff, izB = bz + nz * inOff;
+      const ilA = ax + nx * inLap, ilzA = az + nz * inLap;
+      const ilB = bx + nx * inLap, ilzB = bz + nz * inLap;
+      pushQuad(wpInnerPos, [ixB, yIn + 0.02, izB], [ixA, yIn + 0.02, izA], [ixA, yCurbTop, izA], [ixB, yCurbTop, izB]);
+      pushQuad(wpInnerPos, [ixA, yIn + 0.02, izA], [ixB, yIn + 0.02, izB], [ilB, yIn + 0.02, ilzB], [ilA, yIn + 0.02, ilzA]);
     }
+
+    // Add Step 1: Schematic RC Curb
+    const curbMat = makeMat({ color: 0xe7e5e4, roughness: 0.78, metalness: 0.02, transparent: true, opacity: 0.98 });
+    const curbMesh = makeMergedMesh(curbPos, curbMat, {
+      type: 'curb_rc',
+      tag: 'Step 1｜示意 RC 止水墩',
+      color: '#f97316',
+      title: `1F 一次吊模 RC 止水墩（示意高 ${curbCm} cm × 寬 15 cm）`,
+      elev: `示意高 ${curbCm} cm（尺寸待定案）`,
+      area: '沿 1F 外牆／帷幕線 360.3 m',
+      wp: '早於帷幕與一次版防水完成',
+      src: '示意模型（待會圖更新實際尺寸）',
+      desc: `依東源標準圖 09-02-07 建置之示意一次吊模 RC 止水墩（目前顯示高 ${curbCm} cm，可於右側拉桿測試 5~25 cm）。實際高度與寬度須待建築師／香港室內設計／門窗廠完成 MO 會圖後更新；通行門扇／地鉸鏈／刮泥墊區不設凸墩。`
+    });
+    if (curbMesh) grpCurb.add(curbMesh);
+    if (curbTopLines.length) {
+      const lGeo = new THREE.BufferGeometry();
+      lGeo.setAttribute('position', new THREE.Float32BufferAttribute(curbTopLines, 3));
+      grpCurb.add(new THREE.LineSegments(lGeo, makeLineMat(0xf97316, 0.95)));
+    }
+
+    // Add Step 2: Completed 1F Curtain Wall / Window Frame + Mortar Seam
+    const groutMat = makeMat({ color: 0x78716c, roughness: 0.90, metalness: 0.0 });
+    const frameMat = makeMat({ color: 0x334155, roughness: 0.36, metalness: 0.45 });
+    const glassMat = makeMat({ color: 0x7dd3fc, roughness: 0.14, metalness: 0.15, transparent: true, opacity: 0.24, depthWrite: false });
+    curtainGlassMatRef = glassMat;
+    const curtainUd = {
+      type: 'curtain_frame',
+      tag: 'Step 2｜帷幕／落地窗已完成',
+      color: '#38bdf8',
+      title: '1F 帷幕／落地窗框＋下緣泥漿崁縫（已完成）',
+      elev: `坐落於止水墩頂 (+${curbCm} cm)＋崁縫 3 cm`,
+      area: '1F 全區帷幕與落地窗剖切示意',
+      wp: '於一次版防水進場前完成立框崁縫',
+      src: 'A107 + A501~A505 示意',
+      desc: '呈現現場正常工進：1F 一次版防水施作前，RC 止水墩與帷幕／落地窗框均已安裝固定並完成底部泥漿崁縫；後續一次版防水即自室外版面滾塗上翻至本窗框崁縫線收頭。'
+    };
+    const mGrout = makeMergedMesh(groutPos, groutMat, curtainUd);
+    const mFrame = makeMergedMesh(framePos, frameMat, curtainUd);
+    const mGlass = makeMergedMesh(glassPos, glassMat, curtainUd);
+    if (mGrout) grpCurtain.add(mGrout);
+    if (mFrame) grpCurtain.add(mFrame);
+    if (mGlass) grpCurtain.add(mGlass);
+
+    // Add Step 3: 1F Primary-Slab Waterproofing Roll-Up onto RC Curb Outer Face + Inner Aqueous PU
+    const wpOuterMat = makeMat({
+      color: 0x00c8ff, emissive: 0x0088ee, emissiveIntensity: 0.28,
+      roughness: 0.32, metalness: 0.05, transparent: true, opacity: 0.94,
+      polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
+    });
+    const wpOuterMesh = makeMergedMesh(wpOuterPos, wpOuterMat, {
+      type: 'curb_wp',
+      tag: 'Step 3｜防水滾塗上翻止水墩',
+      color: '#00c8ff',
+      title: '1F 一次版防水滾塗上翻止水墩外側（5mm PU／聚脲）',
+      elev: `由室外一次版連續上翻至止水墩頂＋崁縫 (+${curbCm + 3} cm)`,
+      area: '含降版側壁、R 角搭接與止水墩外側立面',
+      wp: '收頭於窗框下緣泥漿崁縫處',
+      src: '東源標準圖 09-02-07 (CE-QA-C-01-F504)',
+      desc: '檢討重點介面！止水墩與帷幕門窗完成後，1F 室外一次版防水自版面起經陰角內滾 R 角，連續滾塗上翻過高低差降版側壁與止水墩外側立面，密實收頭至窗框下緣泥漿崁縫處，避免水平施工縫與窗框底部滲水。'
+    });
+    if (wpOuterMesh) grpCurbWp.add(wpOuterMesh);
+
+    if (wpTopLines.length) {
+      const wGeo = new THREE.BufferGeometry();
+      wGeo.setAttribute('position', new THREE.Float32BufferAttribute(wpTopLines, 3));
+      grpCurbWp.add(new THREE.LineSegments(wGeo, makeLineMat(0x7df9ff, 1.0)));
+    }
+
+    const wpInnerMat = makeMat({
+      color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 0.22,
+      roughness: 0.42, transparent: true, opacity: 0.86,
+      polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
+    });
+    const wpInnerMesh = makeMergedMesh(wpInnerPos, wpInnerMat, {
+      type: 'curb_wp',
+      tag: '室內陰角水性 PU',
+      color: '#a855f7',
+      title: '止水墩室內側陰角水性 PU 上翻（東源 09-02-07 建設新增）',
+      elev: `室內 1F 結構面＋上翻止水墩內側 ${curbCm} cm`,
+      area: '1F 室內側止水墩陰角加強帶',
+      wp: '雙道防線＋配合第一片石材斷水硬底',
+      src: '東源 09-02-07 + AH2 VIP 五道斷水',
+      desc: '依東源 09-02-07 規定，於止水墩室內側地坪陰角增設水性 PU 上翻至止水墩內側，並搭配 AH2 第一片石材斷水硬底，雙重防堵室內滲水與石材返鹼。'
+    });
+    if (wpInnerMesh) grpCurbWp.add(wpInnerMesh);
   }
 
   // ===== 9. FLAT SURFACE-STAMPED 3D ELEVATION LABELS =====
@@ -815,10 +1102,10 @@
       grpLabels.add(mesh);
       labelRecords.push({ group: mesh, mesh, item, sid: item.sid, anchor: mesh.position.clone() });
     });
-    // Soften A107 1F wall in ramp mode so east/west ramps and drains are completely unobstructed
-    if (f1WallMatRef) {
-      f1WallMatRef.opacity = (currentMode === 'ramp') ? 0.22 : (currentMode === 'iface' ? 0.35 : 0.88);
-      f1WallMatRef.needsUpdate = true;
+    // Adjust curtain glass opacity per mode so interfaces & slabs stay crisp
+    if (curtainGlassMatRef) {
+      curtainGlassMatRef.opacity = (currentMode === 'iface') ? 0.16 : 0.24;
+      curtainGlassMatRef.needsUpdate = true;
     }
 
     updateLabelVisibility();
@@ -876,10 +1163,10 @@
       clipBoxHelper.position.set((xMin + xMax) * 0.5, (yMin + yMax) * 0.5, (zMin + zMax) * 0.5);
       scene.add(clipBoxHelper);
     }
-    // Soften A107 1F wall in ramp mode so east/west ramps and drains are completely unobstructed
-    if (f1WallMatRef) {
-      f1WallMatRef.opacity = (currentMode === 'ramp') ? 0.22 : (currentMode === 'iface' ? 0.35 : 0.88);
-      f1WallMatRef.needsUpdate = true;
+    // Adjust curtain glass opacity per mode so interfaces & slabs stay crisp
+    if (curtainGlassMatRef) {
+      curtainGlassMatRef.opacity = (currentMode === 'iface') ? 0.16 : 0.24;
+      curtainGlassMatRef.needsUpdate = true;
     }
 
     updateLabelVisibility();
@@ -1017,10 +1304,10 @@
       r.mat.needsUpdate = true;
     });
 
-    // Soften A107 1F wall in ramp mode so east/west ramps and drains are completely unobstructed
-    if (f1WallMatRef) {
-      f1WallMatRef.opacity = (currentMode === 'ramp') ? 0.22 : (currentMode === 'iface' ? 0.35 : 0.88);
-      f1WallMatRef.needsUpdate = true;
+    // Adjust curtain glass opacity per mode so interfaces & slabs stay crisp
+    if (curtainGlassMatRef) {
+      curtainGlassMatRef.opacity = (currentMode === 'iface') ? 0.16 : 0.24;
+      curtainGlassMatRef.needsUpdate = true;
     }
 
     updateLabelVisibility();
@@ -1070,6 +1357,16 @@
     swCut:    () => applySectionPreset('sw'),
     seCut:    () => applySectionPreset('se'),
     courtCut: () => applySectionPreset('court'),
+    curbZoom: () => {
+      if (currentMode !== 'wp' && currentMode !== 'iface') setMode('wp');
+      applySectionPreset('none');
+      flyTo([-5.5, 5.8, -1.5], [1.5, 1.35, 9.5]);
+    },
+    curbSouth: () => {
+      if (currentMode !== 'wp' && currentMode !== 'iface') setMode('wp');
+      applySectionPreset('none');
+      flyTo([-15.5, 4.8, 22.0], [-16.0, 1.45, 11.5]);
+    },
     top:      () => { applySectionPreset('none'); flyTo([0, 108, 0.5], [0, 0, 0]); }
   };
 
@@ -1105,7 +1402,7 @@
       document.getElementById('icWp').textContent = '詳見一次版防水分區';
       document.getElementById('icSrc').textContent = 'BH13_軀體_20260103.ifc';
       document.getElementById('icNote').textContent = ud.meta.desc;
-    } else if (ud.type === 'ifc') {
+    } else if (ud.type === 'ifc' || ud.type === 'curb_rc' || ud.type === 'curtain_frame' || ud.type === 'curb_wp') {
       document.getElementById('icTag').textContent = ud.tag;
       document.getElementById('icTag').style.background = ud.color;
       document.getElementById('icTitle').textContent = ud.title;
@@ -1149,6 +1446,9 @@
 
     const targets = [];
     const collect = g => { if (g.visible) g.traverse(o => { if (o.isMesh && o.visible && o.parent.visible) targets.push(o); }); };
+    collect(grpCurbWp);
+    collect(grpCurb);
+    collect(grpCurtain);
     collect(grpIfaces);
     collect(grpCarRamp);
     collect(grpScooterRamp);
@@ -1270,10 +1570,12 @@
   function setMode(mode) {
     currentMode = mode;
     document.querySelectorAll('#modeBar button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
-    const wantSlabs  = (mode === 'wp');
-    const wantSoil   = (mode === 'wp');
-    const wantIface  = (mode === 'iface' || mode === 'ramp');
-    const wantF1Wall = (mode === 'wp');
+    const wantSlabs   = (mode === 'wp');
+    const wantSoil    = (mode === 'wp');
+    const wantIface   = (mode === 'iface' || mode === 'ramp');
+    const wantCurb    = (mode === 'elev' || mode === 'wp' || mode === 'iface');
+    const wantCurtain = (mode === 'wp' || mode === 'iface');
+    const wantCurbWp  = (mode === 'wp' || mode === 'iface');
 
     document.getElementById('cSlabs').checked = wantSlabs;
     grpSlabs.visible = wantSlabs;
@@ -1281,8 +1583,12 @@
     grpSoil.visible = wantSoil;
     document.getElementById('cIfaces').checked = wantIface;
     grpIfaces.visible = wantIface;
-    document.getElementById('cF1Wall').checked = wantF1Wall;
-    grpF1Wall.visible = wantF1Wall;
+    document.getElementById('cCurb').checked = wantCurb;
+    grpCurb.visible = wantCurb;
+    document.getElementById('cCurtain').checked = wantCurtain;
+    grpCurtain.visible = wantCurtain;
+    document.getElementById('cCurbWp').checked = wantCurbWp;
+    grpCurbWp.visible = wantCurbWp;
 
     // In ramp mode, focus strictly on 1F->B1F ramps (auto-hide B2F~B5F ramps which do not need WP!)
     if (mode === 'ramp') {
@@ -1304,7 +1610,7 @@
         });
         openTab('iface');
       } else if (mode === 'wp') {
-        openTab('layers');
+        openTab('iface');
       }
     }
     applyVisualMode();
@@ -1340,6 +1646,8 @@
     setMode('ramp');
     applySectionPreset('se');
   });
+  document.getElementById('btnFlyCurbCourt').addEventListener('click', () => VIEWS.curbZoom());
+  document.getElementById('btnFlyCurbSouth').addEventListener('click', () => VIEWS.curbSouth());
 
   // Layer toggles
   document.getElementById('cIfc1F').addEventListener('change', e => grpIfc1F.visible = e.target.checked);
@@ -1351,10 +1659,21 @@
   document.getElementById('cScooterRamp').addEventListener('change', e => grpScooterRamp.visible = e.target.checked);
   document.getElementById('cBase').addEventListener('change', e => grpBase.visible = e.target.checked);
   document.getElementById('cF1Cols').addEventListener('change', e => grpF1Cols.visible = e.target.checked);
-  document.getElementById('cF1Wall').addEventListener('change', e => grpF1Wall.visible = e.target.checked);
+  document.getElementById('cCurb').addEventListener('change', e => grpCurb.visible = e.target.checked);
+  document.getElementById('cCurtain').addEventListener('change', e => grpCurtain.visible = e.target.checked);
+  document.getElementById('cCurbWp').addEventListener('change', e => grpCurbWp.visible = e.target.checked);
   document.getElementById('cSoil').addEventListener('change', e => grpSoil.visible = e.target.checked);
   document.getElementById('cClearance').addEventListener('change', e => grpClearance.visible = e.target.checked);
   document.getElementById('cGrids').addEventListener('change', e => grpGrids.visible = e.target.checked);
+
+  // Schematic RC Curb height slider (5~25 cm, pending RFI finalization)
+  document.getElementById('curbH').addEventListener('input', e => {
+    const cm = parseInt(e.target.value, 10);
+    curbH = cm / 100.0;
+    document.getElementById('curbHVal').textContent = cm + ' cm (示意)';
+    rebuildF1CurbAndCurtain();
+    applyVisualMode();
+  });
 
   // Z-Scale slider
   document.getElementById('zScale').addEventListener('input', e => {
@@ -1365,7 +1684,7 @@
     rebuildSlabs();
     rebuildInterfaces();
     rebuildLabels();
-    rebuildF1Walls();
+    rebuildF1CurbAndCurtain();
     applyVisualMode();
   });
 
@@ -1438,20 +1757,35 @@
   rebuildInterfaces();
   rebuildLabels();
   buildContextLayers();
-  rebuildF1Walls();
+  rebuildF1CurbAndCurtain();
   buildLegends();
   updateClipPlanes();
 
   grpSlabs.visible = document.getElementById('cSlabs').checked;
   grpF1Cols.visible = document.getElementById('cF1Cols').checked;
-  grpF1Wall.visible = document.getElementById('cF1Wall').checked;
+  grpCurb.visible = document.getElementById('cCurb').checked;
+  grpCurtain.visible = document.getElementById('cCurtain').checked;
+  grpCurbWp.visible = document.getElementById('cCurbWp').checked;
   grpClearance.visible = document.getElementById('cClearance').checked;
   grpIfaces.visible = document.getElementById('cIfaces').checked;
   setLabelsEnabled(document.getElementById('cLabels').checked);
   applyVisualMode();
 
   const qp = new URLSearchParams(window.location.search);
+  if (qp.get('curbh')) {
+    const cm = Math.max(5, Math.min(25, parseInt(qp.get('curbh'), 10) || 15));
+    curbH = cm / 100.0;
+    document.getElementById('curbH').value = cm;
+    document.getElementById('curbHVal').textContent = cm + ' cm (示意)';
+    rebuildF1CurbAndCurtain();
+  }
   if (qp.get('mode') && ['elev', 'wp', 'iface', 'ramp'].includes(qp.get('mode'))) setMode(qp.get('mode'));
+  if (qp.get('curb') === '1') { document.getElementById('cCurb').checked = true; grpCurb.visible = true; }
+  if (qp.get('curb') === '0') { document.getElementById('cCurb').checked = false; grpCurb.visible = false; }
+  if (qp.get('curtain') === '1') { document.getElementById('cCurtain').checked = true; grpCurtain.visible = true; }
+  if (qp.get('curtain') === '0') { document.getElementById('cCurtain').checked = false; grpCurtain.visible = false; }
+  if (qp.get('curbwp') === '1') { document.getElementById('cCurbWp').checked = true; grpCurbWp.visible = true; }
+  if (qp.get('curbwp') === '0') { document.getElementById('cCurbWp').checked = false; grpCurbWp.visible = false; }
   if (qp.get('soil') === '1') { document.getElementById('cSoil').checked = true; grpSoil.visible = true; }
   if (qp.get('soil') === '0') { document.getElementById('cSoil').checked = false; grpSoil.visible = false; }
   if (qp.get('iface') === '0') { document.getElementById('cIfaces').checked = false; grpIfaces.visible = false; }

@@ -63,6 +63,7 @@
       <button data-v="swCut">西汽車道剖切</button>
       <button data-v="seCut">東機車道剖切</button>
       <button data-v="courtCut">中庭景觀剖切</button>
+      <button data-v="curbZoom">止水墩介面特寫</button>
       <button data-v="top">俯視圖</button>
     </div>
     <span class="dock-sep"></span>
@@ -126,14 +127,20 @@
           <label class="sw"><span class="sw-t">東側機車車道＋頂板斜版＋BC-9<span class="sw-sub">21段真實斜坡(+130↘-400)、+168頂板、+232反梁</span></span><input type="checkbox" id="cScooterRamp" checked><span class="sw-trk"></span></label>
           <label class="sw"><span class="sw-t">地下室實模（BBS～B1F 柱梁板牆＋B2~B5車道）<span class="sw-sub">真實高程 -20.4/-17.6/-14.2/-10.8/-7.4/-4.0 m</span></span><input type="checkbox" id="cBase" checked><span class="sw-trk"></span></label>
           <label class="sw"><span class="sw-t">1F 結構柱（Revit 實心實模 31 支）<span class="sw-sub">100×140～150×105 cm 實心柱（含階梯板支撐柱）</span></span><input type="checkbox" id="cF1Cols" checked><span class="sw-trk"></span></label>
-          <label class="sw"><span class="sw-t">1F 建築外牆與聚脲上翻 30cm（A107 示意）<span class="sw-sub">依建築圖室內外分界繪製（Revit 軀體 1F/2F 無建牆）</span></span><input type="checkbox" id="cF1Wall"><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">① 示意 1F RC 止水墩（先已完成・尺寸待定案）<span class="sw-sub">沿外牆／帷幕線一次吊模示意（寬15cm×可調高5~25cm）</span></span><input type="checkbox" id="cCurb" checked><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">② 已完工 1F 帷幕／落地窗框＋下緣崁縫<span class="sw-sub">防水進場前已坐落於止水墩上方立框與崁縫（剖切2m示意）</span></span><input type="checkbox" id="cCurtain"><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">③ 一次版防水滾塗上翻止水墩（5mm PU／聚脲）<span class="sw-sub">由室外一次版連續滾上止水墩外側至窗框崁縫＋陰角R角</span></span><input type="checkbox" id="cCurbWp"><span class="sw-trk"></span></label>
           <label class="sw"><span class="sw-t">原土層範圍（開挖線外至地界）<span class="sw-sub">北側大廣場等原土層免防水區（1,255.46 m²）</span></span><input type="checkbox" id="cSoil"><span class="sw-trk"></span></label>
           <label class="sw"><span class="sw-t">汽車道 2.2m 淨高檢討包絡面<span class="sw-sub">Revit 淨高檢核面（高於車道面 +220cm）</span></span><input type="checkbox" id="cClearance"><span class="sw-trk"></span></label>
           <label class="sw"><span class="sw-t">真實結構軸線（IFC 1～8 / A～D）</span><input type="checkbox" id="cGrids" checked><span class="sw-trk"></span></label>
         </div>
 
-        <div class="sec-title">簡報視覺控制</div>
+        <div class="sec-title">簡報視覺與止水墩示意參數</div>
         <div class="card">
+          <div class="rng-row">
+            <div class="rng-top"><span>示意 RC 止水墩高度（待定案後更新）</span><span class="rng-val" id="curbHVal">15 cm (示意)</span></div>
+            <input type="range" id="curbH" min="5" max="25" step="1" value="15">
+          </div>
           <div class="rng-row">
             <div class="rng-top"><span>1F 高低差 Z 軸倍率（1.0×＝Revit真實比例）</span><span class="rng-val" id="zScaleVal">1.0×</span></div>
             <input type="range" id="zScale" min="1.0" max="2.5" step="0.1" value="1.0">
@@ -160,11 +167,21 @@
       <section class="pane" data-pane="iface">
         <div class="sec-title">一次版防水 6 級介面（點擊開關顯示）</div>
         <div class="card" id="ifaceLegend"></div>
+        <div class="sec-title">1F 一次版防水 × 止水墩／帷幕施工順序（依現場工進）</div>
+        <div class="card" style="font-size:11.5px;color:var(--ink-2);line-height:1.58">
+          <div><b style="color:#f97316">Step 1｜一次吊模 RC 止水墩（示意先建）</b>：與 1F 結構版一次澆置完成（目前模型以 <b>寬15cm × 高15cm 示意</b>，可於圖層頁調 5~25cm，實際尺寸待會圖定案後更新）。</div>
+          <div style="margin-top:5px"><b style="color:#7dd3fc">Step 2｜帷幕／落地窗框與崁縫完成</b>：1F 一次版防水進場前，帷幕與落地窗已完成坐墩立框、固定件防銹與下緣泥漿崁縫。</div>
+          <div style="margin-top:5px"><b style="color:#00d4ff">Step 3｜一次版防水滾塗上翻止水墩</b>：防水層（5mm PU／聚脲）自室外一次版地坪連續滾塗上翻降版側壁與止水墩外側，陰角內滾 R 角並<b>收頭至窗框崁縫處</b>（室內側陰角補刷水性 PU，依東源 09-02-07）。</div>
+          <div class="preset-grid" style="margin-top:8px">
+            <button class="preset-btn" id="btnFlyCurbCourt" type="button">中庭弧形帷幕特寫<span>看降版→止水墩→防水上翻</span></button>
+            <button class="preset-btn" id="btnFlyCurbSouth" type="button">南側零高差特寫<span>GL+135 止水墩×窗框介面</span></button>
+          </div>
+        </div>
         <div class="sec-title">景觀一次版防漏五大關鍵重點</div>
         <div class="card" style="font-size:11.5px;color:var(--ink-2);line-height:1.55">
-          <div><b style="color:#ff453a">1. 中庭 GL.-30 ↔ +135 (ΔH=165cm)</b>：全案最大垂直高差(L=18.87m)，陰陽角 R 角倒角＋不織布補強。</div>
-          <div style="margin-top:5px"><b style="color:#ff453a">2. 南中庭兩處樹穴 GL.+15 ↔ +135 (120cm)</b>：緊鄰室內大廳，降版施工縫必加止水帶，聚脲滿噴上翻。</div>
-          <div style="margin-top:5px"><b style="color:#ff2d55">3. 南側＋中庭曲線帷幕 GL.+135 零高差交界 (160.65m)</b>：已核對 Revit 軀體實模，帷幕下方**無建置止水墩**！1F 版澆置前必補設一次澆置 RC 止水墩(高≥20cm)＋上翻 30cm。</div>
+          <div><b style="color:#ff453a">1. 中庭 GL.-30 ↔ +135 (ΔH=165cm)</b>：全案最大垂直高差(L=18.87m)，一次版防水由 -30 滿噴上翻至 +135 並續滾上止水墩外側至窗框崁縫，陰陽角 R 角倒角補強。</div>
+          <div style="margin-top:5px"><b style="color:#ff453a">2. 南中庭兩處樹穴 GL.+15 ↔ +135 (120cm)</b>：緊鄰室內曲線大廳，降版施工縫必加止水帶，聚脲滿噴上翻至止水墩外側收頭。</div>
+          <div style="margin-top:5px"><b style="color:#ff2d55">3. 南側＋中庭曲線帷幕 GL.+135 零高差交界 (160.65m)</b>：Revit 原軀體無止水墩，本模型已先以<b>示意 RC 止水墩</b>呈現；實際高度須配合 1F MO 檢討與香港室內設計會圖定案（門扇／刮泥墊區不做凸墩）。</div>
           <div style="margin-top:5px"><b style="color:#32ade6">4. B1F 外牆下翻 50cm 收頭 (205.06m)</b>：北側 WB2 跨騎 5 座花台，垂直下翻＋壓條防原土層側滲。</div>
           <div style="margin-top:5px"><b style="color:#ff9f0a">5. 西南角反梁 WB3(+125/+145) 與 BC-0</b>：Revit 實模 BC-0 梁頂 +155＋增築 +194.5（與 10/29 定案 +135 差異須現場核對圖版）。</div>
         </div>
