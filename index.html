@@ -9,6 +9,7 @@
   <script src="lib/OrbitControls.js"></script>
   <script src="data/bh13_3d_data.js"></script>
   <script src="data/bh13_ifc_mesh.js"></script>
+  <script src="data/bh13_a107_arch.js"></script>
 </head>
 <body>
   <canvas id="viewport"></canvas>
@@ -127,9 +128,9 @@
           <label class="sw"><span class="sw-t">東側機車車道＋頂板斜版＋BC-9<span class="sw-sub">21段真實斜坡(+130↘-400)、+168頂板、+232反梁</span></span><input type="checkbox" id="cScooterRamp" checked><span class="sw-trk"></span></label>
           <label class="sw"><span class="sw-t">地下室實模（BBS～B1F 柱梁板牆＋B2~B5車道）<span class="sw-sub">真實高程 -20.4/-17.6/-14.2/-10.8/-7.4/-4.0 m</span></span><input type="checkbox" id="cBase" checked><span class="sw-trk"></span></label>
           <label class="sw"><span class="sw-t">1F 結構柱（Revit 實心實模 31 支）<span class="sw-sub">100×140～150×105 cm 實心柱（含階梯板支撐柱）</span></span><input type="checkbox" id="cF1Cols" checked><span class="sw-trk"></span></label>
-          <label class="sw"><span class="sw-t">① 示意 1F RC 止水墩（先已完成・尺寸待定案）<span class="sw-sub">沿外牆／帷幕線一次吊模示意（寬15cm×可調高5~25cm）</span></span><input type="checkbox" id="cCurb" checked><span class="sw-trk"></span></label>
-          <label class="sw"><span class="sw-t">② 已完工 1F 帷幕／落地窗框＋下緣崁縫<span class="sw-sub">防水進場前已坐落於止水墩上方立框與崁縫（剖切2m示意）</span></span><input type="checkbox" id="cCurtain"><span class="sw-trk"></span></label>
-          <label class="sw"><span class="sw-t">③ 一次版防水滾塗上翻止水墩（5mm PU／聚脲）<span class="sw-sub">由室外一次版連續滾上止水墩外側至窗框崁縫＋陰角R角</span></span><input type="checkbox" id="cCurbWp"><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">① 示意 1F RC 止水墩（僅落地窗／帷幕下緣）<span class="sw-sub">依 A107 實圖置於 112m 落地窗與帷幕下方（寬15cm×可調5~25cm）</span></span><input type="checkbox" id="cCurb" checked><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">② 已完工 1F 帷幕／落地窗＋實牆＋門口（A107 實圖）<span class="sw-sub">精準依 A107 DXF 區分落地窗、曲線帷幕、RC實牆與通行門扇</span></span><input type="checkbox" id="cCurtain"><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">③ 一次版防水滾塗上翻止水墩／外牆（5mm PU／聚脲）<span class="sw-sub">落地窗滾上止水墩至崁縫；RC實牆上翻30cm；門口無凸墩</span></span><input type="checkbox" id="cCurbWp"><span class="sw-trk"></span></label>
           <label class="sw"><span class="sw-t">原土層範圍（開挖線外至地界）<span class="sw-sub">北側大廣場等原土層免防水區（1,255.46 m²）</span></span><input type="checkbox" id="cSoil"><span class="sw-trk"></span></label>
           <label class="sw"><span class="sw-t">汽車道 2.2m 淨高檢討包絡面<span class="sw-sub">Revit 淨高檢核面（高於車道面 +220cm）</span></span><input type="checkbox" id="cClearance"><span class="sw-trk"></span></label>
           <label class="sw"><span class="sw-t">真實結構軸線（IFC 1～8 / A～D）</span><input type="checkbox" id="cGrids" checked><span class="sw-trk"></span></label>
