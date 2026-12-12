@@ -11,6 +11,7 @@
   <script src="data/bh13_ifc_mesh.js"></script>
   <script src="data/bh13_a107_arch.js"></script>
   <script src="data/bh13_1f_arch.js"></script>
+  <script src="data/bh13_1f_glb.js"></script>
 </head>
 <body>
   <canvas id="viewport"></canvas>
@@ -142,7 +143,8 @@
 
         <div class="sec-title">1F 建築完成（RC 結構體＋門窗）</div>
         <div class="card">
-          <label class="sw"><span class="sw-t">1F 全高 RC 外牆＋落地窗＋曲線帷幕＋門扇<span class="sw-sub">A107 外牆線，上緣收至 2FL 梁底／版底</span></span><input type="checkbox" id="cArch"><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">1F 細緻門窗＋外飾（G0758 建築模型）<span class="sw-sub">玫瑰金店面框、玻璃、柱包石材、外牆磚、木紋門、核心 RC 牆、樓梯</span></span><input type="checkbox" id="cArchGlb"><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">1F A107 示意外殼（全高 RC 牆＋門窗）<span class="sw-sub">A107 外牆線，上緣收至 2FL 梁底／版底</span></span><input type="checkbox" id="cArch"><span class="sw-trk"></span></label>
           <label class="sw"><span class="sw-t">2FL 結構梁＋2F 樓板（1F 天花）<span class="sw-sub">新版全棟 IFC：2FL 梁 79 支＋降版 21 片；主樓板推估；大廳屋頂示意</span></span><input type="checkbox" id="cArchRoof"><span class="sw-trk"></span></label>
           <div class="sw-sub" id="archStat" style="padding:6px 2px 2px;line-height:1.5"></div>
         </div>

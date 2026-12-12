@@ -1,0 +1,126 @@
+"""BH13 1F 細緻門窗／外飾 — 由 bh13-3d-G0758 之 bh13.glb 擷取 A|2、B|2、C|2 (= 1F) 構件
+用法: python3 -I tools/build_1f_glb.py <bh13.glb> <repo 根目錄>
+輸出: data/bh13_1f_glb.js（Int16 量化 b64 三角面，分材質群組）
+對位: GLB 平面 (x, z) 旋轉 59.835° + 平移 (0.709, -4.562) → 本案世界座標 (以 A107 外牆線＋柱位最小平方對位)
+垂直: GLB 1F 樓高 6.0 m (0.23→6.05) 與 IFC 不同；以各構件所在 S207 樓板高程為底，
+      2.4 m 以下保持原尺寸 (門高 / 把手不變形)，以上線性壓縮至 2F 版頂 +4.60。
+需要: numpy, scipy, DracoPy, shapely, Pillow
+"""
+import sys, json, struct, base64, io, numpy as np, DracoPy
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from shapely.geometry import Polygon, Point
+from shapely.prepared import prep
+
+GLB, ROOT = sys.argv[1], sys.argv[2]
+ANG, TX, TZ = 59.83497878, 0.70913776, -4.56234238
+G_FLOOR, G_TOP, KEEP = 0.23, 6.05, 2.40
+TOP = 4.60
+SC = 0.002
+NODES = ['A|2|預設值', 'B|2|預設值', 'C|2|預設值']
+GROUPS = {   # bucket: (材質清單, 說明)
+    'glass':  (['WINDOW玻璃'], '店面／大廳玻璃'),
+    'frame':  (['BR 309玫瑰金'], '玫瑰金鋁框／店面飾框'),
+    'dark':   (['深灰窗框', '深灰格柵'], '深灰窗框／格柵'),
+    'stone':  (['暮冬石材', '暖灰石材', '暖粉石材'], '柱包石材／外牆石材'),
+    'brick':  (['豎磚', '橫磚'], '外牆磚'),
+    'paint':  (['米白牆面'], '米白塗裝牆／天花'),
+    'rcwall': (['RC結構牆', '室內隔間牆'], '室內 RC 牆／隔間'),
+    'door':   (['木紋房門'], '木紋門扇'),
+    'stair':  (['樓梯踏階'], '樓梯'),
+    'misc':   (['衛浴陶瓷', '車道出標誌', '車道進標誌', '機車標誌'], '衛浴／標誌'),
+}
+MAT2G = {m: g for g, (ms, _) in GROUPS.items() for m in ms}
+
+b = open(GLB, 'rb').read()
+L = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + L])
+o = 20 + L; L2 = struct.unpack('<I', b[o:o + 4])[0]; BIN = b[o + 8:o + 8 + L2]
+mats = j['materials']
+
+def mat_color(mi):
+    m = mats[mi]; p = m.get('pbrMetallicRoughness', {})
+    c = p.get('baseColorFactor', [1, 1, 1, 1])[:3]
+    if 'baseColorTexture' in p:
+        try:
+            from PIL import Image
+            img = j['images'][j['textures'][p['baseColorTexture']['index']]['source']]
+            bv = j['bufferViews'][img['bufferView']]
+            im = Image.open(io.BytesIO(BIN[bv.get('byteOffset', 0):bv.get('byteOffset', 0) + bv['byteLength']])).convert('RGB')
+            a = np.asarray(im.resize((32, 32))).reshape(-1, 3).mean(0) / 255
+            c = [c[k] * a[k] for k in range(3)]
+        except Exception:
+            pass
+    return c
+
+# ---- S207 樓板高程 ----
+s = open(f'{ROOT}/data/bh13_3d_data.js', encoding='utf-8').read()
+D = json.loads(s[s.find('{'):s.rfind('}') + 1])
+a = open(f'{ROOT}/js/app.js', encoding='utf-8').read()
+import re
+EY = {m.group(1): float(m.group(2)) for m in re.finditer(r"'([^']+)':\s*\{ label:[^}]*?\by: (-?[\d.]+)", a)}
+zones = {'INDOOR': [], 'WP_OUTDOOR': []}
+for sg in D['slabs']:
+    if sg['Status'] in zones and sg['Sid'] != 'RAMP':
+        for pl in sg['Polys']:
+            P = Polygon(pl['o'], [h for h in (pl.get('h') or [])]).buffer(0)
+            zones[sg['Status']].append((prep(P), EY.get(sg['Sid'], 0.0)))
+def floor_at(x, z, st):
+    pt = Point(x, z)
+    for P, y in zones[st]:
+        if P.contains(pt): return y
+    return None
+def comp_floor(cx, cz):
+    vals = [floor_at(cx + dx, cz + dz, 'INDOOR') for dx, dz in ((0, 0), (0.6, 0), (-0.6, 0), (0, 0.6), (0, -0.6))]
+    vals = [v for v in vals if v is not None]
+    if vals: return max(vals)
+    v = floor_at(cx, cz, 'WP_OUTDOOR')
+    return 0.0 if v is None else v
+
+th = np.radians(ANG); cA, sA = np.cos(th), np.sin(th)
+buckets = {g: [] for g in GROUPS}
+colors = {g: [] for g in GROUPS}
+stat = {g: 0 for g in GROUPS}
+for node in j['nodes']:
+    if node['name'] not in NODES: continue
+    for p in j['meshes'][node['mesh']]['primitives']:
+        mn = mats[p['material']]['name']
+        g = MAT2G.get(mn)
+        if not g: continue
+        bv = j['bufferViews'][p['extensions']['KHR_draco_mesh_compression']['bufferView']]
+        dm = DracoPy.decode(BIN[bv.get('byteOffset', 0):bv.get('byteOffset', 0) + bv['byteLength']])
+        v = np.array(dm.points, dtype=float).reshape(-1, 3); f = np.array(dm.faces).reshape(-1, 3)
+        w = np.c_[cA * v[:, 0] - sA * v[:, 2] + TX, v[:, 1], sA * v[:, 0] + cA * v[:, 2] + TZ]
+        # 連通構件 → 各取底板高程
+        n = len(w)
+        A = coo_matrix((np.ones(len(f) * 2), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), shape=(n, n))
+        nc, lab = connected_components(A, directed=False)
+        y = w[:, 1].copy()
+        for c in range(nc):
+            m = lab == c
+            cx, cz = w[m, 0].mean(), w[m, 2].mean()
+            sl = comp_floor(cx, cz)
+            h = y[m] - G_FLOOR
+            hmax = TOP - sl
+            k = (hmax - KEEP) / (G_TOP - G_FLOOR - KEEP) if hmax > KEEP else hmax / (G_TOP - G_FLOOR)
+            hn = np.where(h <= KEEP, h, KEEP + (h - KEEP) * k) if hmax > KEEP else h * k
+            y[m] = sl + hn
+        w[:, 1] = y
+        buckets[g].append(w[f].reshape(-1, 3))
+        colors[g].append((mat_color(p['material']), len(f)))
+        stat[g] += len(f)
+
+out = {"meta": {"source": "bh13-3d-G0758 / bh13.glb (A|2, B|2, C|2)", "scale": SC, "rot": ANG, "tx": TX, "tz": TZ,
+                "keep": KEEP, "top": TOP}, "buckets": {}}
+for g, arrs in buckets.items():
+    if not arrs: continue
+    t = np.concatenate(arrs)
+    q = np.round(t / SC).astype(np.int16)
+    wsum = sum(nf for _, nf in colors[g])
+    col = np.sum([np.array(c) * nf for c, nf in colors[g]], axis=0) / wsum
+    out['buckets'][g] = {"label": GROUPS[g][1], "mats": GROUPS[g][0], "tris": int(len(t) // 3),
+                         "color": '#%02x%02x%02x' % tuple(int(round(min(1, x) * 255)) for x in col),
+                         "b64": base64.b64encode(q.tobytes()).decode()}
+with open(f'{ROOT}/data/bh13_1f_glb.js', 'w', encoding='utf-8') as fo:
+    fo.write('// Auto-generated by tools/build_1f_glb.py — 1F 細緻門窗／外飾 (bh13-3d-G0758 GLB 對位)\n')
+    fo.write('window.BH13_1F_GLB = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')
+print({g: (v['tris'], v['color']) for g, v in out['buckets'].items()})
