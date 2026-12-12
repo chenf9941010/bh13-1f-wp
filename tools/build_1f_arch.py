@@ -7,7 +7,9 @@
  - A107 外牆/窗/帷幕/門 每段上緣高程 (取正上方 2FL 梁底 / 版底)
 座標: x = X + 10.3110685, z = -Y - 2.9143074, y = Z (m)
 """
-import sys, json, base64, numpy as np, ifcopenshell, ifcopenshell.geom
+import sys, os, json, base64, numpy as np, ifcopenshell, ifcopenshell.geom
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from patch_ac6 import widen  # AC6／BC6 1F 柱 1200x1400 → 1400x1400 (S208)
 from shapely.geometry import MultiPoint, Polygon, Point, LineString
 from shapely.ops import unary_union
 
@@ -54,6 +56,7 @@ for e in f.by_type('IfcBeam') + f.by_type('IfcSlab') + f.by_type('IfcColumn'):
     elif s in ('1FL', 'GL') and e.is_a('IfcColumn'):
         w, fa = shape(e)
         if w[:, 1].max() > 4.5:
+            widen(w, (w[:, 1].min(), w[:, 1].max()))
             cols.append((e, w, fa))
 
 def bucket(items):

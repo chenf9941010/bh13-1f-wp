@@ -37,4 +37,5 @@
      - 資料產生：`python3 -I tools/build_1f_glb.py <bh13.glb> .` → `data/bh13_1f_glb.js`（需 DracoPy、scipy、shapely、Pillow）
    - **2F～3F**（圖層頁「顯示樓層至 1F／2F／3F」）：IFC 實模 2FL 柱 31、3FL 梁 76＋版 42（2F 天花）、3FL 柱 30＋RC 牆 369 道、4FL 梁 86＋版 37（3F 天花）；門窗外飾取 G0758 A|3、B|3（2F）與 A|4、B|4（3F），層底對齊建築 2F +600／3F +1020，於上層版底截切。IFC 2F 無牆，2F RC 牆用 GLB。
    - **樓層高程依建築剖面 A301／A302（2026-08-06）**：1F +140、2F +600、3F +1020、4F +1360。IFC（20260103）為 2FL +460／3FL +800／4FL +1140，已調整：2FL 梁版 +140 cm、2F 柱拉伸至 420 cm、3FL 以上 +220 cm、1F 柱頭延伸至 +600（平面尺寸不變）。
+  - **AC6／BC6 1F 柱斷面依 S208 構件尺寸表＋S601~ 柱配筋詳圖修正為 1400×1400**（IFC 為舊版 1200×1400，2F 柱 1000×1300 會外凸 20 cm 錯台）：往 2F 柱側加寬 20 cm，使 2F 柱面與 1F 柱面齊平。S208 註明 AC6 為斜柱（鋼骨斜置於 RC 柱內），RC 外框仍為直柱。`python3 -I tools/patch_ac6.py .` 修正 `bh13_ifc_mesh.js` 的 f1_cols；`build_1f_arch.py` 已內建同一修正。
      - 資料產生：`python3 -I tools/build_2f3f.py <IFC> <bh13.glb> .` → `data/bh13_2f3f.js`
