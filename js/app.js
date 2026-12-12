@@ -1045,9 +1045,62 @@
   const ARCH = window.BH13_1F_ARCH || null;
   const grpArch      = new THREE.Group(); // 1F 牆＋門窗＋帷幕
   const grpArchRoof  = new THREE.Group(); // 2FL 梁＋2F 樓板＋大廳示意屋頂
-  scene.add(grpArch, grpArchRoof);
+  const GLB1F = window.BH13_1F_GLB || null;
+  const grpArchGlb   = new THREE.Group(); // 1F 細緻門窗／外飾（bh13-3d-G0758 GLB 對位）
+  scene.add(grpArch, grpArchRoof, grpArchGlb);
   grpArch.visible = false;
   grpArchRoof.visible = false;
+  grpArchGlb.visible = false;
+  const GLB_STYLE = {
+    glass:  { color: 0x7fb8d8, opacity: 0.34, roughness: 0.05, metalness: 0.2, glass: true },
+    frame:  { metalness: 0.18, roughness: 0.42 },
+    dark:   { metalness: 0.15, roughness: 0.45 },
+    stone:  { roughness: 0.65 },
+    brick:  { color: 0xb07a5e, roughness: 0.8 },
+    paint:  { roughness: 0.8 },
+    rcwall: { roughness: 0.82 },
+    door:   { roughness: 0.5 },
+    stair:  { roughness: 0.75 },
+    misc:   { roughness: 0.4 }
+  };
+  function rebuildArchGlb() {
+    while (grpArchGlb.children.length) grpArchGlb.remove(grpArchGlb.children[0]);
+    if (!GLB1F) return;
+    const sc = GLB1F.meta.scale || 0.002;
+    Object.keys(GLB1F.buckets).forEach(key => {
+      const bk = GLB1F.buckets[key];
+      const bin = atob(bk.b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const i16 = new Int16Array(bytes.buffer);
+      const arr = new Float32Array(i16.length);
+      for (let i = 0; i < i16.length; i += 3) {
+        arr[i] = i16[i] * sc; arr[i + 1] = toWorldY(i16[i + 1] * sc); arr[i + 2] = i16[i + 2] * sc;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+      geo.computeVertexNormals();
+      const st = GLB_STYLE[key] || {};
+      const mat = makeMat({
+        color: st.color !== undefined ? st.color : bk.color,
+        roughness: st.roughness !== undefined ? st.roughness : 0.6,
+        metalness: st.metalness || 0.02,
+        transparent: true, opacity: st.opacity || 0.99,
+        depthWrite: !st.glass
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.userData = {
+        type: 'ifc', tag: '1F 細緻門窗外飾', color: '#' + mat.color.getHexString(),
+        title: `1F ${bk.label}（${bk.mats.join('、')}）`,
+        elev: `樓板 ～ 2F 版頂 +${Math.round(GLB1F.meta.top * 100)} cm`,
+        area: `${bk.tris.toLocaleString()} 三角面`, wp: key === 'glass' || key === 'frame' ? '框下崁縫為防水收頭' : '—',
+        src: 'bh13-3d-G0758 / bh13.glb（A|2、B|2、C|2）',
+        desc: 'GLB 建築模型 1F 構件，平面以 A107 外牆線＋柱位最小平方對位（旋轉 59.83°）。GLB 1F 樓高 6.0 m 與 IFC 不同：各構件以所在 S207 樓板為底，2.4 m 以下保持原尺寸（門高不變形），以上等比壓縮至 2F 版頂 +460，故上段框料比例為示意。'
+      };
+      grpArchGlb.add(mesh);
+      if (!st.glass && key !== 'frame') grpArchGlb.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 35), makeLineMat(0x1f2937, 0.25)));
+    });
+  }
   const ARCH_STATS = { wall: 0, fill: 0, win: 0, cw: 0, door: 0, doorN: 0 };
 
   function archGeoFromBucket(key) {
@@ -1109,7 +1162,7 @@
       const m = new THREE.Mesh(geo, mat);
       m.userData = ud;
       grp.add(m);
-      if (edgeAng) grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, edgeAng), makeLineMat(edgeCol, edgeOp)));
+      if (edgeAng) { m._edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, edgeAng), makeLineMat(edgeCol, edgeOp)); grp.add(m._edges); }
       return m;
     };
 
@@ -1149,7 +1202,7 @@
     // --- D. 中央曲線大廳屋頂 (IFC 無構件 → 示意) ---
     if (ARCH.lobbyRoof && ARCH.lobbyRoof.polys.length) {
       const geo = archSlabGeo(ARCH.lobbyRoof.polys, ARCH.meta.lobbyTop, ARCH.meta.lobbyBot);
-      addMesh(grpArchRoof, geo,
+      lobbyRoofMesh = addMesh(grpArchRoof, geo,
         makeMat({ color: 0xfcd9a8, roughness: 0.7, transparent: true, opacity: 0.55 }),
         { type: 'ifc', tag: '示意（待確認）', color: '#f59e0b', title: '中央曲線大廳屋頂（示意）',
           elev: `示意與 2F 版同高 +${(ARCH.meta.lobbyBot * 100).toFixed(0)}~+${(ARCH.meta.lobbyTop * 100).toFixed(0)} cm`,
@@ -1294,6 +1347,12 @@
     if (el) el.textContent = `RC 外牆 ${ARCH_STATS.wall.toFixed(1)} m（＋補牆 ${ARCH_STATS.fill.toFixed(1)} m）｜落地窗 ${ARCH_STATS.win.toFixed(1)} m｜帷幕 ${ARCH_STATS.cw.toFixed(1)} m｜門 ${ARCH_STATS.doorN} 樘｜2FL 梁 ${ARCH.buckets.f2_beams.elems} 支｜2F 版 ${ARCH.slab2.area.toFixed(0)} m²`;
   }
   let archGlassMats = [];
+  let lobbyRoofMesh = null;
+  function syncLobbyRoof() {  // GLB 已含大廳屋頂 → 顯示 GLB 時隱藏示意屋頂
+    if (!lobbyRoofMesh) return;
+    lobbyRoofMesh.visible = !grpArchGlb.visible;
+    if (lobbyRoofMesh._edges) lobbyRoofMesh._edges.visible = lobbyRoofMesh.visible;
+  }
 
   // ===== 9. FLAT SURFACE-STAMPED 3D ELEVATION LABELS =====
   const ELEV_LABELS = [
@@ -1897,8 +1956,12 @@
     const wantIface   = (mode === 'iface' || mode === 'ramp');
     const wantCurb    = (mode === 'elev' || mode === 'wp' || mode === 'iface');
     const wantArch    = (mode === 'arch');
-    document.getElementById('cArch').checked = wantArch;
-    grpArch.visible = wantArch;
+    const wantA107Arch = wantArch && !GLB1F;
+    document.getElementById('cArch').checked = wantA107Arch;
+    grpArch.visible = wantA107Arch;
+    document.getElementById('cArchGlb').checked = wantArch && !!GLB1F;
+    grpArchGlb.visible = wantArch && !!GLB1F;
+    syncLobbyRoof();
     document.getElementById('cArchRoof').checked = wantArch;
     grpArchRoof.visible = wantArch;
     if (wantArch) { setLabelsEnabled(false); openTab('layers'); }
@@ -1995,6 +2058,7 @@
   document.getElementById('cGrids').addEventListener('change', e => grpGrids.visible = e.target.checked);
   document.getElementById('cArch').addEventListener('change', e => grpArch.visible = e.target.checked);
   document.getElementById('cArchRoof').addEventListener('change', e => grpArchRoof.visible = e.target.checked);
+  document.getElementById('cArchGlb').addEventListener('change', e => { grpArchGlb.visible = e.target.checked; syncLobbyRoof(); });
 
   // Schematic RC Curb height slider (5~25 cm, pending RFI finalization)
   document.getElementById('curbH').addEventListener('input', e => {
@@ -2003,6 +2067,8 @@
     document.getElementById('curbHVal').textContent = cm + ' cm (示意)';
     rebuildF1CurbAndCurtain();
     rebuildArch1F();
+    rebuildArchGlb();
+    syncLobbyRoof();
     applyVisualMode();
   });
 
@@ -2017,6 +2083,8 @@
     rebuildLabels();
     rebuildF1CurbAndCurtain();
     rebuildArch1F();
+    rebuildArchGlb();
+    syncLobbyRoof();
     applyVisualMode();
   });
 
@@ -2091,6 +2159,7 @@
   buildContextLayers();
   rebuildF1CurbAndCurtain();
   rebuildArch1F();
+  rebuildArchGlb();
   buildLegends();
   updateClipPlanes();
 
@@ -2123,6 +2192,9 @@
   if (qp.get('soil') === '0') { document.getElementById('cSoil').checked = false; grpSoil.visible = false; }
   if (qp.get('iface') === '0') { document.getElementById('cIfaces').checked = false; grpIfaces.visible = false; }
   if (qp.get('iface') === '1') { document.getElementById('cIfaces').checked = true; grpIfaces.visible = true; }
+  if (qp.get('a107') === '1') { document.getElementById('cArch').checked = true; grpArch.visible = true; }
+  if (qp.get('glb') === '0') { document.getElementById('cArchGlb').checked = false; grpArchGlb.visible = false; }
+  syncLobbyRoof();
   if (qp.get('roof') === '0') { document.getElementById('cArchRoof').checked = false; grpArchRoof.visible = false; }
   if (qp.get('labels') === '0') setLabelsEnabled(false);
   if (qp.get('labels') === '1') setLabelsEnabled(true);

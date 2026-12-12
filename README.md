@@ -30,3 +30,8 @@
    - **示意／待確認**：中央曲線大廳屋頂（IFC 無構件，84.5 m² 半透明示意）、牆厚 20 cm、門高 240 cm、窗分割
    - 資料產生：`python3 -I tools/build_1f_arch.py <全棟IFC> .` → `data/bh13_1f_arch.js`（需 ifcopenshell、shapely）
    - 快捷：`?mode=arch&view=arch`（鳥瞰）、`?mode=arch&view=archIn`（掀頂透視）
+   - **細緻門窗＋外飾（G0758 建築模型）**：由 `bh13-3d-G0758/bh13.glb` 擷取 1F（A|2、B|2、C|2）玫瑰金店面框、玻璃、柱包石材、外牆磚、木紋門、核心 RC 牆、樓梯，約 2.4 萬面
+     - 平面對位：旋轉 59.83°＋平移 (0.71, −4.56)，以 A107 外牆線＋柱位最小平方對位
+     - 垂直：GLB 1F 樓高 6.0 m 與 IFC 不同 → 各構件以 S207 樓板為底，2.4 m 以下原尺寸，以上壓縮至 2F 版頂 +460（上段比例為示意）
+     - 未匯入：欄杆（5.8 萬面）、CHROME 燈具（3.3 萬面）、GLB 結構柱（改用 IFC 實模）、梯廳地坪
+     - 資料產生：`python3 -I tools/build_1f_glb.py <bh13.glb> .` → `data/bh13_1f_glb.js`（需 DracoPy、scipy、shapely、Pillow）
