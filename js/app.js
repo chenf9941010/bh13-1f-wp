@@ -2051,14 +2051,21 @@
   document.getElementById('cBase').addEventListener('change', e => grpBase.visible = e.target.checked);
   document.getElementById('cF1Cols').addEventListener('change', e => grpF1Cols.visible = e.target.checked);
   document.getElementById('cCurb').addEventListener('change', e => grpCurb.visible = e.target.checked);
-  document.getElementById('cCurtain').addEventListener('change', e => grpCurtain.visible = e.target.checked);
+  document.getElementById('cCurtain').addEventListener('change', e => {
+    grpCurtain.visible = e.target.checked;
+    // 防水示意窗框（固定剖切高 2.0 m、坐止水墩）與 G0758 實際門窗高程基準不同，不可疊顯
+    if (e.target.checked && grpArchGlb.visible) { document.getElementById('cArchGlb').checked = false; grpArchGlb.visible = false; syncLobbyRoof(); }
+  });
   document.getElementById('cCurbWp').addEventListener('change', e => grpCurbWp.visible = e.target.checked);
   document.getElementById('cSoil').addEventListener('change', e => grpSoil.visible = e.target.checked);
   document.getElementById('cClearance').addEventListener('change', e => grpClearance.visible = e.target.checked);
   document.getElementById('cGrids').addEventListener('change', e => grpGrids.visible = e.target.checked);
   document.getElementById('cArch').addEventListener('change', e => grpArch.visible = e.target.checked);
   document.getElementById('cArchRoof').addEventListener('change', e => grpArchRoof.visible = e.target.checked);
-  document.getElementById('cArchGlb').addEventListener('change', e => { grpArchGlb.visible = e.target.checked; syncLobbyRoof(); });
+  document.getElementById('cArchGlb').addEventListener('change', e => {
+    grpArchGlb.visible = e.target.checked; syncLobbyRoof();
+    if (e.target.checked && grpCurtain.visible) { document.getElementById('cCurtain').checked = false; grpCurtain.visible = false; }
+  });
 
   // Schematic RC Curb height slider (5~25 cm, pending RFI finalization)
   document.getElementById('curbH').addEventListener('input', e => {
