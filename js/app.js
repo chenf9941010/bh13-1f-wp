@@ -1048,7 +1048,7 @@
   scene.add(grpArch, grpArchRoof);
   grpArch.visible = false;
   grpArchRoof.visible = false;
-  const ARCH_STATS = { wall: 0, win: 0, cw: 0, door: 0, doorN: 0 };
+  const ARCH_STATS = { wall: 0, fill: 0, win: 0, cw: 0, door: 0, doorN: 0 };
 
   function archGeoFromBucket(key) {
     const b = ARCH && ARCH.buckets[key];
@@ -1177,12 +1177,12 @@
     const vbox = (arr, cx, y0, y1, cz, w, d, ux, uz, nx, nz) => pushBoxPrism(arr, cx, (y0 + y1) / 2, cz, w, y1 - y0, d, ux, uz, nx, nz);
 
     // E1. RC 外牆（地坪 → 梁底／版底）
-    (sp.walls || []).forEach(s => {
+    (sp.walls || []).concat((sp.fills || []).map(f => Object.assign(f.slice(), { isFill: true }))).forEach(s => {
       const g = spanBase(s);
       if (g.len < 0.05) return;
       const topE = (g.top === null) ? g.eIn + DEF_OPEN_TOP_WALL : g.top;
       if (topE <= g.eIn + 0.1) return;
-      ARCH_STATS.wall += g.len;
+      if (s.isFill) ARCH_STATS.fill += g.len; else ARCH_STATS.wall += g.len;
       vbox(wallPos, g.mx, toWorldY(g.eIn), toWorldY(topE), g.mz, g.len + 0.02, WALL_T, g.ux, g.uz, g.nx, g.nz);
     });
 
@@ -1259,9 +1259,9 @@
     const T = toWorldY;
     addMesh(grpArch, archPosGeo(wallPos), makeMat({ color: 0xd6d3d1, roughness: 0.85, transparent: true, opacity: 0.98 }),
       { type: 'ifc', tag: '1F RC 外牆', color: '#a8a29e', title: '1F RC 外牆（A107 實牆線，全高至梁底／版底）',
-        elev: '室內 SL ～ 2FL 梁底 (+360) / 版底 (+445)', area: `總長 ${ARCH_STATS.wall.toFixed(1)} m，厚 20 cm`,
+        elev: '室內 SL ～ 2FL 梁底 (+360) / 版底 (+445)', area: `A107 實牆 ${ARCH_STATS.wall.toFixed(1)} m＋門側壁／窗端補牆 ${ARCH_STATS.fill.toFixed(1)} m，厚 20 cm`,
         wp: '外側一次版防水上翻 30 cm', src: SRC,
-        desc: '依 A107 WALL 圖層外牆線，牆底取 S207 室內樓板高程，牆頂取正上方 2FL 梁底（轉換大梁約 +360 cm）或 2F 版底（+445 cm）。牆厚 20 cm 為示意（A107 為單線）。' },
+        desc: '依 A107 WALL 圖層外牆線，牆底取 S207 室內樓板高程，牆頂取正上方 2FL 梁底（轉換大梁約 +360 cm）或 2F 版底（+445 cm）。牆厚 20 cm 為示意（A107 為單線）。A107 門線多內退約 38 cm（入口凹進），門側壁與窗端至柱間 A107 未繪線，已依端點自動補 L 形 RC 牆封閉。' },
       30, 0x78716c, 0.55);
     addMesh(grpArch, archPosGeo(curbPos), makeMat({ color: 0xe7e5e4, roughness: 0.8, transparent: true, opacity: 0.98 }),
       { type: 'ifc', tag: 'RC 止水墩', color: '#a8a29e', title: `落地窗／帷幕下 RC 止水墩（示意 ${Math.round(curbH * 100)} cm）`,
@@ -1291,7 +1291,7 @@
 
     archGlassMats = [glass];
     const el = document.getElementById('archStat');
-    if (el) el.textContent = `RC 外牆 ${ARCH_STATS.wall.toFixed(1)} m｜落地窗 ${ARCH_STATS.win.toFixed(1)} m｜帷幕 ${ARCH_STATS.cw.toFixed(1)} m｜門 ${ARCH_STATS.doorN} 樘｜2FL 梁 ${ARCH.buckets.f2_beams.elems} 支｜2F 版 ${ARCH.slab2.area.toFixed(0)} m²`;
+    if (el) el.textContent = `RC 外牆 ${ARCH_STATS.wall.toFixed(1)} m（＋補牆 ${ARCH_STATS.fill.toFixed(1)} m）｜落地窗 ${ARCH_STATS.win.toFixed(1)} m｜帷幕 ${ARCH_STATS.cw.toFixed(1)} m｜門 ${ARCH_STATS.doorN} 樘｜2FL 梁 ${ARCH.buckets.f2_beams.elems} 支｜2F 版 ${ARCH.slab2.area.toFixed(0)} m²`;
   }
   let archGlassMats = [];
 
@@ -2139,6 +2139,12 @@
       controls.target.copy(camAnim.g1);
       camAnim = null;
     }
+  }
+  const camQ = (qp.get('cam') || '').split(',').map(Number);
+  if (camQ.length === 6 && camQ.every(v => isFinite(v))) {
+    camAnim = null;
+    camera.position.set(camQ[0], camQ[1], camQ[2]);
+    controls.target.set(camQ[3], camQ[4], camQ[5]);
   }
   controls.update();
   updateFlatLabelFlip();
