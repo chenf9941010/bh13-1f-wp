@@ -111,8 +111,47 @@ def soffit(x, z):
         return LOBBY_BOT, 'lobby'
     return None, 'open'
 
+# ---- 補縫：A107 各圖層端點未相接處 (門線內退、窗端至柱/牆) 自動補 L 形 RC 牆 ----
+segs = [(k, i, sg) for k in ('walls', 'windows', 'curtains', 'doors') for i, sg in enumerate(A[k])
+        if np.hypot(sg[2] - sg[0], sg[3] - sg[1]) >= 0.05]
+ends = []
+for si, (k, i, sg) in enumerate(segs):
+    p0, p1 = np.array(sg[0:2]), np.array(sg[2:4])
+    L = np.linalg.norm(p1 - p0)
+    ends.append((si, p0, (p0 - p1) / L, L, np.array(sg[4:6])))
+    ends.append((si, p1, (p1 - p0) / L, L, np.array(sg[4:6])))
+GAP_MIN, GAP_MAX = 0.02, 1.25
+def nearest(ei):
+    si, p, *_ = ends[ei]
+    best = None
+    for ej, (sj, q, *_r) in enumerate(ends):
+        if sj == si: continue
+        d = np.linalg.norm(p - q)
+        if best is None or d < best[0]: best = (d, ej)
+    return best
+fills, done = [], set()
+for ei in range(len(ends)):
+    d, ej = nearest(ei)
+    if not (GAP_MIN < d <= GAP_MAX): continue
+    key = tuple(sorted((ei, ej)))
+    if key in done: continue
+    done.add(key)
+    a, b = ends[ei], ends[ej]
+    if b[3] > a[3]: a, b = b, a          # 以較長段方向延伸
+    pa, ua, pb = a[1], a[2], b[1]
+    t = float(np.dot(pb - pa, ua))
+    c = pa + ua * max(t, 0.0)
+    for q0, q1 in ((pa, c), (c, pb)):
+        v = q1 - q0; Lq = np.linalg.norm(v)
+        if Lq < 0.03: continue
+        n = np.array([-v[1], v[0]]) / Lq
+        if np.dot(n, a[4]) < 0: n = -n
+        fills.append([round(float(q0[0]), 3), round(float(q0[1]), 3), round(float(q1[0]), 3), round(float(q1[1]), 3),
+                      round(float(n[0]), 3), round(float(n[1]), 3)])
+A['fills'] = fills
+
 spans = {}
-for kind in ('walls', 'windows', 'curtains', 'doors'):
+for kind in ('walls', 'windows', 'curtains', 'doors', 'fills'):
     out = []
     for idx, sgm in enumerate(A[kind]):
         x1, z1, x2, z2, nx, nz = sgm
