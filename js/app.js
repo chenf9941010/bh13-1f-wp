@@ -1092,10 +1092,10 @@
       mesh.userData = {
         type: 'ifc', tag: '1F 細緻門窗外飾', color: '#' + mat.color.getHexString(),
         title: `1F ${bk.label}（${bk.mats.join('、')}）`,
-        elev: `樓板 ～ 2F 版頂 +${Math.round(GLB1F.meta.top * 100)} cm`,
+        elev: `原尺寸；棟內於 2F 版底 +${Math.round(GLB1F.meta.cut * 100)} cm 截切`,
         area: `${bk.tris.toLocaleString()} 三角面`, wp: key === 'glass' || key === 'frame' ? '框下崁縫為防水收頭' : '—',
-        src: 'bh13-3d-G0758 / bh13.glb（A|2、B|2、C|2）',
-        desc: 'GLB 建築模型 1F 構件，平面以 A107 外牆線＋柱位最小平方對位（旋轉 59.83°）。GLB 1F 樓高 6.0 m 與 IFC 不同：各構件以所在 S207 樓板為底，2.4 m 以下保持原尺寸（門高不變形），以上等比壓縮至 2F 版頂 +460，故上段框料比例為示意。'
+        src: 'bh13-3d-G0758 / bh13.glb（A|2、B|2、C|2、C|3）',
+        desc: 'GLB 建築模型 1F 構件，平面以 A107 外牆線＋柱位最小平方對位（旋轉 59.83°）。GLB 1F 為 6.0 m 挑高設計，與 IFC 結構（2FL +460、梁底約 +360）不同：構件一律保持原尺寸、以所在 S207 樓板為底；兩棟內於 2F 版底 +445 截切（以上為 IFC 梁版遮蔽）；中央大廳（C|2＋C|3）IFC 無結構，直接沿用 GLB 絕對高程（地坪約 +140~+160、頂約 +910），與兩棟 2F 版高程不同，需建築／結構圖確認。'
       };
       grpArchGlb.add(mesh);
       if (!st.glass && key !== 'frame') grpArchGlb.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 35), makeLineMat(0x1f2937, 0.25)));

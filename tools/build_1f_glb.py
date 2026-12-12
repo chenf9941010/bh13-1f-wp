@@ -2,8 +2,9 @@
 用法: python3 -I tools/build_1f_glb.py <bh13.glb> <repo 根目錄>
 輸出: data/bh13_1f_glb.js（Int16 量化 b64 三角面，分材質群組）
 對位: GLB 平面 (x, z) 旋轉 59.835° + 平移 (0.709, -4.562) → 本案世界座標 (以 A107 外牆線＋柱位最小平方對位)
-垂直: GLB 1F 樓高 6.0 m (0.23→6.05) 與 IFC 不同；以各構件所在 S207 樓板高程為底，
-      2.4 m 以下保持原尺寸 (門高 / 把手不變形)，以上線性壓縮至 2F 版頂 +4.60。
+垂直: GLB 1F 樓高 6.0 m (挑高設計) 與 IFC 不同；構件一律保持原尺寸，以所在 S207 樓板高程為底。
+      兩棟 (A|2、B|2) 的 GLB 地坪固定在 +0.23，改以所在 S207 樓板為底，並於 2F 版底 +4.45 截切 (上方為 IFC 梁版)。
+      中央大廳 (C|2、C|3) 的 GLB 高程已是絕對值 (大廳地坪 +1.4~1.6 ≈ GL+135)，直接沿用、不截切 (IFC 無此結構)。
 需要: numpy, scipy, DracoPy, shapely, Pillow
 """
 import sys, json, struct, base64, io, numpy as np, DracoPy
@@ -12,12 +13,30 @@ from scipy.sparse.csgraph import connected_components
 from shapely.geometry import Polygon, Point
 from shapely.prepared import prep
 
+def clip_tris(T, ymax):
+    """三角形 (n,3,3) 以 y<=ymax 截切 (Sutherland-Hodgman)"""
+    keep = T[:, :, 1].max(1) <= ymax
+    out = [T[keep]]
+    for t in T[~keep]:
+        if t[:, 1].min() >= ymax: continue
+        poly = []
+        for i in range(3):
+            a, b = t[i], t[(i + 1) % 3]
+            ina, inb = a[1] <= ymax, b[1] <= ymax
+            if ina: poly.append(a)
+            if ina != inb:
+                k = (ymax - a[1]) / (b[1] - a[1]); poly.append(a + (b - a) * k)
+        for i in range(1, len(poly) - 1):
+            out.append(np.array([[poly[0], poly[i], poly[i + 1]]]))
+    return np.concatenate(out) if out else np.zeros((0, 3, 3))
+
 GLB, ROOT = sys.argv[1], sys.argv[2]
 ANG, TX, TZ = 59.83497878, 0.70913776, -4.56234238
-G_FLOOR, G_TOP, KEEP = 0.23, 6.05, 2.40
-TOP = 4.60
+G_FLOOR = 0.23
+CUT = 4.45     # 2F 版底
 SC = 0.002
-NODES = ['A|2|預設值', 'B|2|預設值', 'C|2|預設值']
+NODES = ['A|2|預設值', 'B|2|預設值', 'C|2|預設值', 'C|3|預設值']
+ABS_NODES = {'C|2|預設值', 'C|3|預設值'}
 GROUPS = {   # bucket: (材質清單, 說明)
     'glass':  (['WINDOW玻璃'], '店面／大廳玻璃'),
     'frame':  (['BR 309玫瑰金'], '玫瑰金鋁框／店面飾框'),
@@ -76,7 +95,12 @@ def comp_floor(cx, cz):
     v = floor_at(cx, cz, 'WP_OUTDOOR')
     return 0.0 if v is None else v
 
+s2 = open(f'{ROOT}/data/bh13_1f_arch.js', encoding='utf-8').read()
+AR = json.loads(s2[s2.find('{'):s2.rfind('}') + 1])
+from shapely.ops import unary_union
+SLAB2 = prep(unary_union([Polygon(p['o'], p['h']).buffer(0) for p in AR['slab2']['polys']]).buffer(0.6))
 th = np.radians(ANG); cA, sA = np.cos(th), np.sin(th)
+dropped = 0
 buckets = {g: [] for g in GROUPS}
 colors = {g: [] for g in GROUPS}
 stat = {g: 0 for g in GROUPS}
@@ -95,22 +119,22 @@ for node in j['nodes']:
         A = coo_matrix((np.ones(len(f) * 2), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), shape=(n, n))
         nc, lab = connected_components(A, directed=False)
         y = w[:, 1].copy()
-        for c in range(nc):
+        incut = np.zeros(nc, bool)
+        for c in (range(0) if node['name'] in ABS_NODES else range(nc)):
             m = lab == c
             cx, cz = w[m, 0].mean(), w[m, 2].mean()
-            sl = comp_floor(cx, cz)
-            h = y[m] - G_FLOOR
-            hmax = TOP - sl
-            k = (hmax - KEEP) / (G_TOP - G_FLOOR - KEEP) if hmax > KEEP else hmax / (G_TOP - G_FLOOR)
-            hn = np.where(h <= KEEP, h, KEEP + (h - KEEP) * k) if hmax > KEEP else h * k
-            y[m] = sl + hn
+            y[m] = comp_floor(cx, cz) + (y[m] - G_FLOOR)
+            incut[c] = SLAB2.contains(Point(cx, cz))
         w[:, 1] = y
-        buckets[g].append(w[f].reshape(-1, 3))
+        T = w[f]
+        cut = incut[lab[f[:, 0]]]
+        if cut.any(): T = np.concatenate([T[~cut], clip_tris(T[cut], CUT)])
+        buckets[g].append(T.reshape(-1, 3))
         colors[g].append((mat_color(p['material']), len(f)))
         stat[g] += len(f)
 
 out = {"meta": {"source": "bh13-3d-G0758 / bh13.glb (A|2, B|2, C|2)", "scale": SC, "rot": ANG, "tx": TX, "tz": TZ,
-                "keep": KEEP, "top": TOP}, "buckets": {}}
+                "cut": CUT}, "buckets": {}}
 for g, arrs in buckets.items():
     if not arrs: continue
     t = np.concatenate(arrs)
