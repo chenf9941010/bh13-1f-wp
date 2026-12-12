@@ -35,3 +35,5 @@
      - 垂直：構件一律原尺寸（不壓縮）。兩棟 A|2、B|2 以 S207 樓板為底、於 2F 版底 +445 截切；中央大廳 C|2＋C|3 沿用 GLB 絕對高程（地坪約 +140~+160、頂約 +910，IFC 無此結構，待圖說確認）
      - 未匯入：欄杆（5.8 萬面）、CHROME 燈具（3.3 萬面）、GLB 結構柱（改用 IFC 實模）、梯廳地坪
      - 資料產生：`python3 -I tools/build_1f_glb.py <bh13.glb> .` → `data/bh13_1f_glb.js`（需 DracoPy、scipy、shapely、Pillow）
+   - **2F～3F**（圖層頁「顯示樓層至 1F／2F／3F」）：IFC 實模 2FL 柱 31、3FL 梁 76＋版 42（2F 天花）、3FL 柱 30＋RC 牆 369 道、4FL 梁 86＋版 37（3F 天花）；門窗外飾取 G0758 A|3、B|3（2F）與 A|4、B|4（3F），層底對齊 IFC 2FL +460／3FL +800，於上層版底截切（GLB 2F 樓高 4.2 m 與 IFC 3.4 m 不同，窗頂／飾板約少 0.8 m）。IFC 2F 無牆，2F RC 牆用 GLB。
+     - 資料產生：`python3 -I tools/build_2f3f.py <IFC> <bh13.glb> .` → `data/bh13_2f3f.js`

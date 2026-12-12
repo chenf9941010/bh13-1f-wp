@@ -1354,6 +1354,87 @@
     if (lobbyRoofMesh._edges) lobbyRoofMesh._edges.visible = lobbyRoofMesh.visible;
   }
 
+  // ===== 8C. 2F～3F：RC 結構體 (IFC 實模) ＋ 門窗外飾 (G0758 GLB) =====
+  //   2F：2FL 柱 (+460→+800)、天花 = 3FL 梁＋版 (IFC 2F 無牆 → RC 牆用 GLB)
+  //   3F：3FL 柱＋RC 牆 369 道 (+800→+1140)、天花 = 4FL 梁＋版
+  //   GLB 各層層底對齊 IFC 樓層，原尺寸，於上層版底截切 (GLB 2F 樓高 4.2 m > IFC 3.4 m)
+  const UP = window.BH13_2F3F || null;
+  const grpUp = { 2: { ifc: new THREE.Group(), glb: new THREE.Group() }, 3: { ifc: new THREE.Group(), glb: new THREE.Group() } };
+  [2, 3].forEach(n => { scene.add(grpUp[n].ifc, grpUp[n].glb); grpUp[n].ifc.visible = false; grpUp[n].glb.visible = false; });
+  let archTop = 3;
+  const UP_STYLE = Object.assign({}, GLB_STYLE, {
+    alu:  { roughness: 0.4, metalness: 0.3 },
+    rail: { roughness: 0.35, metalness: 0.45 },
+    part: { roughness: 0.85 }
+  });
+  function b64Geo(b64, sc) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const i16 = new Int16Array(bytes.buffer);
+    const arr = new Float32Array(i16.length);
+    for (let i = 0; i < i16.length; i += 3) { arr[i] = i16[i] * sc; arr[i + 1] = toWorldY(i16[i + 1] * sc); arr[i + 2] = i16[i + 2] * sc; }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    geo.computeVertexNormals();
+    return geo;
+  }
+  function rebuildUpper() {
+    [2, 3].forEach(n => ['ifc', 'glb'].forEach(k => { const g = grpUp[n][k]; while (g.children.length) g.remove(g.children[0]); }));
+    if (!UP) return;
+    const sc = UP.meta.scale || 0.002;
+    const SRC = 'BH13_軀體_20260103.ifc（全棟）';
+    const IFC_DEF = {
+      f2_cols:   [2, 0xc9ccd1, '2F 結構柱', '2FL 柱', '柱底 2FL +460 → 柱頂 3FL +800（2F 樓高 340 cm）'],
+      f3_beams:  [2, 0xbfc5ce, '3FL 結構梁（2F 天花）', '3FL 梁', '梁底 +710~+750 → 梁頂 +800'],
+      f3_slabs:  [2, 0xd4d7dc, '3FL 樓板（2F 天花／3F 地坪）', '3FL 版', '版底 +782 → 版頂 +800（18 cm）'],
+      f3_cols:   [3, 0xc9ccd1, '3F 結構柱', '3FL 柱', '柱底 3FL +800 → 柱頂 4FL +1140'],
+      f3_walls:  [3, 0xd6d3d1, '3F RC 牆', '3FL 牆', '牆底 +800 → 牆頂 +1140'],
+      f3_frames: [3, 0xbfc5ce, '3F 結構構架', '3FL 構架', '+1080 → +1140'],
+      f4_beams:  [3, 0xbfc5ce, '4FL 結構梁（3F 天花）', '4FL 梁', '梁底 +1050~+1090 → 梁頂 +1140'],
+      f4_slabs:  [3, 0xd4d7dc, '4FL 樓板（3F 天花）', '4FL 版', '版底 +1117 → 版頂 +1140']
+    };
+    Object.keys(IFC_DEF).forEach(k => {
+      const b = UP.ifc[k]; if (!b) return;
+      const [fl, col, title, tag, elev] = IFC_DEF[k];
+      const geo = b64Geo(b.b64, sc);
+      const m = new THREE.Mesh(geo, makeMat({ color: col, roughness: 0.8, transparent: true, opacity: 0.97 }));
+      m.userData = { type: 'ifc', tag, color: '#94a3b8', title: `${title}（Revit 實模 ${b.elems} ${k.includes('slab') ? '片' : k.includes('wall') ? '道' : '支'}）`,
+        elev, area: k === 'f3_walls' ? `牆長約 ${b.len} m` : k.includes('slab') ? `${b.topArea.toFixed(1)} m²` : `${b.elems} 支`,
+        wp: '—', src: SRC, desc: '新版全棟 IFC 依樓層歸屬擷取之結構實模（未修改尺寸）。IFC 2F 未建牆，2F RC 牆改以 G0758 建築模型顯示。' };
+      grpUp[fl].ifc.add(m);
+      grpUp[fl].ifc.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 28), makeLineMat(0x64748b, 0.45)));
+    });
+    [['f2', 2], ['f3', 3]].forEach(([fk, n]) => {
+      const F = UP.glb[fk]; if (!F) return;
+      Object.keys(F.buckets).forEach(key => {
+        const bk = F.buckets[key];
+        const st = UP_STYLE[key] || {};
+        const geo = b64Geo(bk.b64, sc);
+        const mat = makeMat({ color: st.color !== undefined ? st.color : bk.color, roughness: st.roughness !== undefined ? st.roughness : 0.6,
+          metalness: st.metalness || 0.02, transparent: true, opacity: st.opacity || 0.99, depthWrite: !st.glass });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.userData = { type: 'ifc', tag: `${n}F 門窗外飾`, color: '#' + mat.color.getHexString(), title: `${n}F ${bk.label}（${bk.mats.join('、')}）`,
+          elev: `GLB 層底 ${F.glbBase.toFixed(2)} m → IFC ${n}FL +${Math.round(F.base * 100)}；上層版底 +${Math.round(F.cut * 100)} 截切`,
+          area: `${bk.tris.toLocaleString()} 三角面`, wp: '—', src: `bh13-3d-G0758 / bh13.glb（A|${n + 1}、B|${n + 1}）`,
+          desc: n === 2
+            ? 'GLB 2F 樓高 4.2 m（1F 6.0 m 挑高版次），IFC 2F 為 3.4 m：構件保持原尺寸、層底對齊 2FL +460，超出 3FL 版底 (+782) 部分截切，外牆飾板／窗頂約少 0.8 m，正式以建築立面圖為準。'
+            : 'GLB 3F 樓高 3.4 m 與 IFC 相同，層底對齊 3FL +800。欄杆已簡化面數（5 cm 頂點合併）；家具、地坪、廚衛設備未納入。' };
+        grpUp[n].glb.add(mesh);
+        if (!st.glass && key !== 'frame' && key !== 'rail') grpUp[n].glb.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 35), makeLineMat(0x1f2937, 0.22)));
+      });
+    });
+    const el = document.getElementById('archUpStat');
+    if (el) el.textContent = `2F：柱 ${UP.ifc.f2_cols.elems}｜3FL 梁 ${UP.ifc.f3_beams.elems}＋版 ${UP.ifc.f3_slabs.elems}　3F：柱 ${UP.ifc.f3_cols.elems}｜RC 牆 ${UP.ifc.f3_walls.elems} 道（約 ${UP.ifc.f3_walls.len} m）｜4FL 梁 ${UP.ifc.f4_beams.elems}＋版 ${UP.ifc.f4_slabs.elems}`;
+  }
+  function syncUpper() {
+    const on = currentMode === 'arch';
+    const glbOn = document.getElementById('cArchGlb').checked;
+    [2, 3].forEach(n => { grpUp[n].ifc.visible = on && archTop >= n; grpUp[n].glb.visible = on && archTop >= n && glbOn; });
+    document.querySelectorAll('#archTopSeg button').forEach(b => b.classList.toggle('on', +b.dataset.top === archTop));
+  }
+  function setArchTop(n) { archTop = n; syncUpper(); }
+
   // ===== 9. FLAT SURFACE-STAMPED 3D ELEVATION LABELS =====
   const ELEV_LABELS = [
     { sid: 'GL-30',       text: 'GL. -30',           x:   1.5, z:  -6.0, w: 11.5, d: 4.4, rot: 0 },
@@ -1740,11 +1821,17 @@
       flyTo([-15.5, 4.8, 22.0], [-16.0, 1.45, 11.5]);
     },
     top:      () => { applySectionPreset('none'); flyTo([0, 108, 0.5], [0, 0, 0]); },
-    arch:     () => { if (currentMode !== 'arch') setMode('arch'); applySectionPreset('none'); flyTo([-60, 34, 64], [0, 1.0, 2]); },
+    arch:     () => {
+      if (currentMode !== 'arch') setMode('arch');
+      applySectionPreset('none');
+      document.getElementById('cArchRoof').checked = true; grpArchRoof.visible = true; setArchTop(3);
+      flyTo([-62, 40, 66], [0, 4.0, 2]);
+    },
     archIn:   () => {
       if (currentMode !== 'arch') setMode('arch');
       applySectionPreset('none');
       document.getElementById('cArchRoof').checked = false; grpArchRoof.visible = false;
+      setArchTop(1);
       flyTo([4, 64, 50], [0, 0.5, 2]);
     }
   };
@@ -1965,6 +2052,7 @@
     document.getElementById('cArchRoof').checked = wantArch;
     grpArchRoof.visible = wantArch;
     if (wantArch) { setLabelsEnabled(false); openTab('layers'); }
+    syncUpper();
     const wantCurtain = (mode === 'wp' || mode === 'iface');
     const wantCurbWp  = (mode === 'wp' || mode === 'iface');
 
@@ -2054,7 +2142,7 @@
   document.getElementById('cCurtain').addEventListener('change', e => {
     grpCurtain.visible = e.target.checked;
     // 防水示意窗框（固定剖切高 2.0 m、坐止水墩）與 G0758 實際門窗高程基準不同，不可疊顯
-    if (e.target.checked && grpArchGlb.visible) { document.getElementById('cArchGlb').checked = false; grpArchGlb.visible = false; syncLobbyRoof(); }
+    if (e.target.checked && grpArchGlb.visible) { document.getElementById('cArchGlb').checked = false; grpArchGlb.visible = false; syncLobbyRoof(); syncUpper(); }
   });
   document.getElementById('cCurbWp').addEventListener('change', e => grpCurbWp.visible = e.target.checked);
   document.getElementById('cSoil').addEventListener('change', e => grpSoil.visible = e.target.checked);
@@ -2063,7 +2151,7 @@
   document.getElementById('cArch').addEventListener('change', e => grpArch.visible = e.target.checked);
   document.getElementById('cArchRoof').addEventListener('change', e => grpArchRoof.visible = e.target.checked);
   document.getElementById('cArchGlb').addEventListener('change', e => {
-    grpArchGlb.visible = e.target.checked; syncLobbyRoof();
+    grpArchGlb.visible = e.target.checked; syncLobbyRoof(); syncUpper();
     if (e.target.checked && grpCurtain.visible) { document.getElementById('cCurtain').checked = false; grpCurtain.visible = false; }
   });
 
@@ -2074,7 +2162,7 @@
     document.getElementById('curbHVal').textContent = cm + ' cm (示意)';
     rebuildF1CurbAndCurtain();
     rebuildArch1F();
-    rebuildArchGlb();
+    rebuildArchGlb(); rebuildUpper();
     syncLobbyRoof();
     applyVisualMode();
   });
@@ -2090,11 +2178,12 @@
     rebuildLabels();
     rebuildF1CurbAndCurtain();
     rebuildArch1F();
-    rebuildArchGlb();
+    rebuildArchGlb(); rebuildUpper();
     syncLobbyRoof();
     applyVisualMode();
   });
 
+  document.querySelectorAll('#archTopSeg button').forEach(b => b.addEventListener('click', () => setArchTop(+b.dataset.top)));
   document.querySelectorAll('#bgSeg button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('#bgSeg button').forEach(x => x.classList.remove('on'));
     b.classList.add('on');
@@ -2166,7 +2255,7 @@
   buildContextLayers();
   rebuildF1CurbAndCurtain();
   rebuildArch1F();
-  rebuildArchGlb();
+  rebuildArchGlb(); rebuildUpper(); syncUpper();
   buildLegends();
   updateClipPlanes();
 
@@ -2201,6 +2290,8 @@
   if (qp.get('iface') === '1') { document.getElementById('cIfaces').checked = true; grpIfaces.visible = true; }
   if (qp.get('a107') === '1') { document.getElementById('cArch').checked = true; grpArch.visible = true; }
   if (qp.get('glb') === '0') { document.getElementById('cArchGlb').checked = false; grpArchGlb.visible = false; }
+  if (qp.get('top')) setArchTop(Math.max(1, Math.min(3, +qp.get('top') || 3)));
+  syncUpper();
   syncLobbyRoof();
   if (qp.get('roof') === '0') { document.getElementById('cArchRoof').checked = false; grpArchRoof.visible = false; }
   if (qp.get('labels') === '0') setLabelsEnabled(false);
