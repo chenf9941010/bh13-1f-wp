@@ -13,6 +13,17 @@ from scipy.sparse.csgraph import connected_components
 from shapely.geometry import Polygon, Point
 from shapely.prepared import prep
 
+def decimate(T, cell):
+    """頂點群聚簡化（欄杆面數過大用）"""
+    if not len(T): return T
+    q = np.round(T.reshape(-1, 3) / cell).astype(np.int64)
+    _, inv = np.unique(q, axis=0, return_inverse=True); inv = inv.reshape(-1)
+    P = np.zeros((inv.max() + 1, 3)); n = np.zeros(inv.max() + 1)
+    np.add.at(P, inv, T.reshape(-1, 3)); np.add.at(n, inv, 1); P /= n[:, None]
+    I = inv.reshape(-1, 3)
+    ok = (I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])
+    return P[np.unique(np.sort(I[ok], 1), axis=0)]
+
 def clip_tris(T, ymax):
     """三角形 (n,3,3) 以 y<=ymax 截切 (Sutherland-Hodgman)"""
     keep = T[:, :, 1].max(1) <= ymax
@@ -48,6 +59,7 @@ GROUPS = {   # bucket: (材質清單, 說明)
     'door':   (['木紋房門'], '木紋門扇'),
     'stair':  (['樓梯踏階'], '樓梯'),
     'misc':   (['衛浴陶瓷', '車道出標誌', '車道進標誌', '機車標誌'], '衛浴／標誌'),
+    'rail':   (['欄杆金屬'], '欄杆（5 cm 頂點合併簡化）'),
 }
 MAT2G = {m: g for g, (ms, _) in GROUPS.items() for m in ms}
 
@@ -129,8 +141,9 @@ for node in j['nodes']:
         T = w[f]
         cut = incut[lab[f[:, 0]]]
         if cut.any(): T = np.concatenate([T[~cut], clip_tris(T[cut], CUT)])
+        if g == 'rail': T = decimate(T, 0.05)
         buckets[g].append(T.reshape(-1, 3))
-        colors[g].append((mat_color(p['material']), len(f)))
+        colors[g].append((mat_color(p['material']), len(T)))
         stat[g] += len(f)
 
 out = {"meta": {"source": "bh13-3d-G0758 / bh13.glb (A|2, B|2, C|2)", "scale": SC, "rot": ANG, "tx": TX, "tz": TZ,

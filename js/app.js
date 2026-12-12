@@ -1052,7 +1052,8 @@
   grpArchRoof.visible = false;
   grpArchGlb.visible = false;
   const GLB_STYLE = {
-    glass:  { color: 0x7fb8d8, opacity: 0.34, roughness: 0.05, metalness: 0.2, glass: true },
+    glass:  { color: 0x2b4a63, opacity: 0.78, roughness: 0.06, metalness: 0.35, glass: true },  // 同 G0758 原材質：深藍灰玻璃（原為不透明）
+    rail:   { roughness: 0.35, metalness: 0.45 },
     frame:  { metalness: 0.18, roughness: 0.42 },
     dark:   { metalness: 0.15, roughness: 0.45 },
     stone:  { roughness: 0.65 },
@@ -1085,10 +1086,11 @@
         color: st.color !== undefined ? st.color : bk.color,
         roughness: st.roughness !== undefined ? st.roughness : 0.6,
         metalness: st.metalness || 0.02,
-        transparent: true, opacity: st.opacity || 0.99,
+        transparent: !!st.glass, opacity: st.glass ? st.opacity : 1,
         depthWrite: !st.glass
       });
       const mesh = new THREE.Mesh(geo, mat);
+      if (st.glass) mesh.renderOrder = 10;   // 玻璃最後畫：否則後方構件會蓋掉玻璃（玻璃不寫深度）
       mesh.userData = {
         type: 'ifc', tag: '1F 細緻門窗外飾', color: '#' + mat.color.getHexString(),
         title: `1F ${bk.label}（${bk.mats.join('、')}）`,
@@ -1161,6 +1163,7 @@
       if (!geo) return null;
       const m = new THREE.Mesh(geo, mat);
       m.userData = ud;
+      if (mat.transparent && mat.depthWrite === false) m.renderOrder = 10;
       grp.add(m);
       if (edgeAng) { m._edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, edgeAng), makeLineMat(edgeCol, edgeOp)); grp.add(m._edges); }
       return m;
@@ -1398,7 +1401,7 @@
       const b = UP.ifc[k]; if (!b) return;
       const [fl, col, title, tag, elev] = IFC_DEF[k];
       const geo = b64Geo(b.b64, sc);
-      const m = new THREE.Mesh(geo, makeMat({ color: col, roughness: 0.8, transparent: true, opacity: 0.97 }));
+      const m = new THREE.Mesh(geo, makeMat({ color: col, roughness: 0.8 }));
       m.userData = { type: 'ifc', tag, color: '#94a3b8', title: `${title}（Revit 實模 ${b.elems} ${k.includes('slab') ? '片' : k.includes('wall') ? '道' : '支'}）`,
         elev, area: k === 'f3_walls' ? `牆長約 ${b.len} m` : k.includes('slab') ? `${b.topArea.toFixed(1)} m²` : `${b.elems} 支`,
         wp: '—', src: SRC, desc: '新版全棟 IFC 依樓層歸屬擷取之結構實模（未修改尺寸）。IFC 2F 未建牆，2F RC 牆改以 G0758 建築模型顯示。' };
@@ -1412,8 +1415,9 @@
         const st = UP_STYLE[key] || {};
         const geo = b64Geo(bk.b64, sc);
         const mat = makeMat({ color: st.color !== undefined ? st.color : bk.color, roughness: st.roughness !== undefined ? st.roughness : 0.6,
-          metalness: st.metalness || 0.02, transparent: true, opacity: st.opacity || 0.99, depthWrite: !st.glass });
+          metalness: st.metalness || 0.02, transparent: !!st.glass, opacity: st.glass ? st.opacity : 1, depthWrite: !st.glass });
         const mesh = new THREE.Mesh(geo, mat);
+        if (st.glass) mesh.renderOrder = 10;
         mesh.userData = { type: 'ifc', tag: `${n}F 門窗外飾`, color: '#' + mat.color.getHexString(), title: `${n}F ${bk.label}（${bk.mats.join('、')}）`,
           elev: `GLB 層底 ${F.glbBase.toFixed(2)} m → IFC ${n}FL +${Math.round(F.base * 100)}；上層版底 +${Math.round(F.cut * 100)} 截切`,
           area: `${bk.tris.toLocaleString()} 三角面`, wp: '—', src: `bh13-3d-G0758 / bh13.glb（A|${n + 1}、B|${n + 1}）`,
