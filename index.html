@@ -10,6 +10,7 @@
   <script src="data/bh13_3d_data.js"></script>
   <script src="data/bh13_ifc_mesh.js"></script>
   <script src="data/bh13_a107_arch.js"></script>
+  <script src="data/bh13_1f_arch.js"></script>
 </head>
 <body>
   <canvas id="viewport"></canvas>
@@ -19,7 +20,7 @@
     <div class="brand-mark">BH</div>
     <div class="brand-txt">
       <h1>BH13 Revit 實模 × 一次版＆車道防水</h1>
-      <p>惠國段52地號・BH13_軀體_20260103.ifc + S207/A107・B5F～1F</p>
+      <p>惠國段52地號・BH13_軀體_20260103.ifc + S207/A107・B5F～1F（含 1F 建築完成）</p>
     </div>
     <button id="themeBtn" class="icon-btn" type="button" title="切換深色／淺色模式">
       <svg class="ico-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
@@ -33,6 +34,7 @@
     <button data-mode="wp"><span class="mode-dot" style="background:#0077e6"></span>景觀一次版防水</button>
     <button data-mode="iface"><span class="mode-dot" style="background:#ff2d55"></span>高低差防水介面</button>
     <button data-mode="ramp"><span class="mode-dot" style="background:#ff9500"></span>車道防水檢討</button>
+    <button data-mode="arch"><span class="mode-dot" style="background:#a8a29e"></span>1F 建築完成</button>
   </div>
 
   <!-- Measure HUD -->
@@ -66,6 +68,8 @@
       <button data-v="courtCut">中庭景觀剖切</button>
       <button data-v="curbZoom">止水墩介面特寫</button>
       <button data-v="top">俯視圖</button>
+      <button data-v="arch">1F 建築鳥瞰</button>
+      <button data-v="archIn">1F 掀頂透視</button>
     </div>
     <span class="dock-sep"></span>
     <button id="mb" class="dock-btn" title="點兩點量 3D 距離與高差 ΔZ">
@@ -134,6 +138,13 @@
           <label class="sw"><span class="sw-t">原土層範圍（開挖線外至地界）<span class="sw-sub">北側大廣場等原土層免防水區（1,255.46 m²）</span></span><input type="checkbox" id="cSoil"><span class="sw-trk"></span></label>
           <label class="sw"><span class="sw-t">汽車道 2.2m 淨高檢討包絡面<span class="sw-sub">Revit 淨高檢核面（高於車道面 +220cm）</span></span><input type="checkbox" id="cClearance"><span class="sw-trk"></span></label>
           <label class="sw"><span class="sw-t">真實結構軸線（IFC 1～8 / A～D）</span><input type="checkbox" id="cGrids" checked><span class="sw-trk"></span></label>
+        </div>
+
+        <div class="sec-title">1F 建築完成（RC 結構體＋門窗）</div>
+        <div class="card">
+          <label class="sw"><span class="sw-t">1F 全高 RC 外牆＋落地窗＋曲線帷幕＋門扇<span class="sw-sub">A107 外牆線，上緣收至 2FL 梁底／版底</span></span><input type="checkbox" id="cArch"><span class="sw-trk"></span></label>
+          <label class="sw"><span class="sw-t">2FL 結構梁＋2F 樓板（1F 天花）<span class="sw-sub">新版全棟 IFC：2FL 梁 79 支＋降版 21 片；主樓板推估；大廳屋頂示意</span></span><input type="checkbox" id="cArchRoof"><span class="sw-trk"></span></label>
+          <div class="sw-sub" id="archStat" style="padding:6px 2px 2px;line-height:1.5"></div>
         </div>
 
         <div class="sec-title">簡報視覺與止水墩示意參數</div>
