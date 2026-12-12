@@ -1428,8 +1428,9 @@
     if (el) el.textContent = `2F：柱 ${UP.ifc.f2_cols.elems}｜3FL 梁 ${UP.ifc.f3_beams.elems}＋版 ${UP.ifc.f3_slabs.elems}　3F：柱 ${UP.ifc.f3_cols.elems}｜RC 牆 ${UP.ifc.f3_walls.elems} 道（約 ${UP.ifc.f3_walls.len} m）｜4FL 梁 ${UP.ifc.f4_beams.elems}＋版 ${UP.ifc.f4_slabs.elems}`;
   }
   function syncUpper() {
-    const on = currentMode === 'arch';
+    // 任何模式下只要開了 1F 建築圖層（門窗外飾或 2FL 梁版），2F～3F 一併顯示，避免外殼只到 1F
     const glbOn = document.getElementById('cArchGlb').checked;
+    const on = currentMode === 'arch' || glbOn || document.getElementById('cArchRoof').checked;
     [2, 3].forEach(n => { grpUp[n].ifc.visible = on && archTop >= n; grpUp[n].glb.visible = on && archTop >= n && glbOn; });
     document.querySelectorAll('#archTopSeg button').forEach(b => b.classList.toggle('on', +b.dataset.top === archTop));
   }
@@ -2038,6 +2039,7 @@
     currentMode = mode;
     if (prevMode === 'arch' && mode !== 'arch') setLabelsEnabled(true);
     document.querySelectorAll('#modeBar button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+    { const ob = document.querySelector('#modeBar button.on'); if (ob && ob.scrollIntoView && prevMode !== mode) ob.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     const wantSlabs   = (mode === 'wp');
     const wantSoil    = (mode === 'wp');
     const wantIface   = (mode === 'iface' || mode === 'ramp');
@@ -2149,7 +2151,7 @@
   document.getElementById('cClearance').addEventListener('change', e => grpClearance.visible = e.target.checked);
   document.getElementById('cGrids').addEventListener('change', e => grpGrids.visible = e.target.checked);
   document.getElementById('cArch').addEventListener('change', e => grpArch.visible = e.target.checked);
-  document.getElementById('cArchRoof').addEventListener('change', e => grpArchRoof.visible = e.target.checked);
+  document.getElementById('cArchRoof').addEventListener('change', e => { grpArchRoof.visible = e.target.checked; syncUpper(); });
   document.getElementById('cArchGlb').addEventListener('change', e => {
     grpArchGlb.visible = e.target.checked; syncLobbyRoof(); syncUpper();
     if (e.target.checked && grpCurtain.visible) { document.getElementById('cCurtain').checked = false; grpCurtain.visible = false; }
