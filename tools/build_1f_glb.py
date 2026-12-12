@@ -2,9 +2,8 @@
 用法: python3 -I tools/build_1f_glb.py <bh13.glb> <repo 根目錄>
 輸出: data/bh13_1f_glb.js（Int16 量化 b64 三角面，分材質群組）
 對位: GLB 平面 (x, z) 旋轉 59.835° + 平移 (0.709, -4.562) → 本案世界座標 (以 A107 外牆線＋柱位最小平方對位)
-垂直: GLB 1F 樓高 6.0 m (挑高設計) 與 IFC 不同；構件一律保持原尺寸，以所在 S207 樓板高程為底。
-      兩棟 (A|2、B|2) 的 GLB 地坪固定在 +0.23，改以所在 S207 樓板為底，並於 2F 版底 +4.45 截切 (上方為 IFC 梁版)。
-      中央大廳 (C|2、C|3) 的 GLB 高程已是絕對值 (大廳地坪 +1.4~1.6 ≈ GL+135)，直接沿用、不截切 (IFC 無此結構)。
+垂直: GLB 樓層高程與建築剖面 A301/A302 (2026-08-06) 一致 (GLB 2F 6.05 ≈ 建築 2F +600)，構件沿用 GLB 絕對高程 −5 cm。
+      兩棟 (A|2、B|2) 於 2F 版底 +585 截切 (上方為 IFC 梁版，已上移至建築 2F +600)；中央大廳 (C|2、C|3) 不截切。
 需要: numpy, scipy, DracoPy, shapely, Pillow
 """
 import sys, json, struct, base64, io, numpy as np, DracoPy
@@ -44,7 +43,8 @@ def clip_tris(T, ymax):
 GLB, ROOT = sys.argv[1], sys.argv[2]
 ANG, TX, TZ = 59.83497878, 0.70913776, -4.56234238
 G_FLOOR = 0.23
-CUT = 4.45     # 2F 版底
+CUT = 5.85     # 2F 版底（建築 2F +600、版厚 15 cm）
+DY = 0.05      # GLB 2F 6.05 → 建築 2F +600
 SC = 0.002
 NODES = ['A|2|預設值', 'B|2|預設值', 'C|2|預設值', 'C|3|預設值']
 ABS_NODES = {'C|2|預設值', 'C|3|預設值'}
@@ -135,9 +135,9 @@ for node in j['nodes']:
         for c in (range(0) if node['name'] in ABS_NODES else range(nc)):
             m = lab == c
             cx, cz = w[m, 0].mean(), w[m, 2].mean()
-            y[m] = comp_floor(cx, cz) + (y[m] - G_FLOOR)
+            # 建築剖面 A301/A302：2F +600 = GLB 6.05 − 0.05 → 構件沿用 GLB 絕對高程 (−5 cm)，不再以 S207 樓板重設底高
             incut[c] = SLAB2.contains(Point(cx, cz))
-        w[:, 1] = y
+        w[:, 1] = y - DY
         T = w[f]
         cut = incut[lab[f[:, 0]]]
         if cut.any(): T = np.concatenate([T[~cut], clip_tris(T[cut], CUT)])

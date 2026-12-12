@@ -1040,7 +1040,7 @@
   }
 
   // ===== 8B. 1F 建築完成模型：2FL 梁版 (IFC 實模) + A107 全高 RC 外牆／落地窗／帷幕／門扇 =====
-  //   上緣高程由 tools/build_1f_arch.py 依每段正上方 2FL 梁底／2F 版底 (4.45m) 計算；
+  //   上緣高程由 tools/build_1f_arch.py 依每段正上方 2FL 梁底／2F 版底 (+585，依建築剖面 2F +600) 計算；
   //   下緣取 S207 室內樓板高程 (indoorElevAt)。中央曲線大廳屋頂 IFC 無構件 → 示意版 (可關閉)。
   const ARCH = window.BH13_1F_ARCH || null;
   const grpArch      = new THREE.Group(); // 1F 牆＋門窗＋帷幕
@@ -1097,7 +1097,7 @@
         elev: `原尺寸；棟內於 2F 版底 +${Math.round(GLB1F.meta.cut * 100)} cm 截切`,
         area: `${bk.tris.toLocaleString()} 三角面`, wp: key === 'glass' || key === 'frame' ? '框下崁縫為防水收頭' : '—',
         src: 'bh13-3d-G0758 / bh13.glb（A|2、B|2、C|2、C|3）',
-        desc: 'GLB 建築模型 1F 構件，平面以 A107 外牆線＋柱位最小平方對位（旋轉 59.83°）。GLB 1F 為 6.0 m 挑高設計，與 IFC 結構（2FL +460、梁底約 +360）不同：構件一律保持原尺寸、以所在 S207 樓板為底；兩棟內於 2F 版底 +445 截切（以上為 IFC 梁版遮蔽）；中央大廳（C|2＋C|3）IFC 無結構，直接沿用 GLB 絕對高程（地坪約 +140~+160、頂約 +910），與兩棟 2F 版高程不同，需建築／結構圖確認。'
+        desc: 'GLB 建築模型 1F 構件，平面以 A107 外牆線＋柱位最小平方對位（旋轉 59.83°）。GLB 樓層高程與建築剖面 A301／A302（2026-08-06：1F +140、2F +600、3F +1020）一致，構件沿用 GLB 絕對高程（−5 cm）；兩棟內於 2F 版底 +585 截切（以上為 IFC 梁版）；中央大廳（C|2＋C|3）雨遮頂約 +600 與兩棟 2F 樓板齊平、大廳頂約 +905。'
       };
       grpArchGlb.add(mesh);
       if (!st.glass && key !== 'frame') grpArchGlb.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 35), makeLineMat(0x1f2937, 0.25)));
@@ -1177,7 +1177,7 @@
         { type: 'ifc', tag: '2FL 結構梁', color: '#64748b', title: `2FL 結構大梁／小梁（Revit 實模 ${b.elems} 支）`,
           elev: `梁底 ${(b.minY * 100).toFixed(0)} ～ 梁頂 ${(b.maxY * 100).toFixed(0)} cm`,
           area: `${b.elems} 支（70×100、75×100、80×100 轉換大梁等）`, wp: '1F 天花／牆頂收頭位置', src: SRC,
-          desc: '新版全棟 IFC 之 2FL 樓層梁（即 1F 天花結構），1F 外牆與門窗上緣依正上方梁底高程收頭（大梁底約 +360 cm、小梁底約 +390~410 cm）。' },
+          desc: '新版全棟 IFC 之 2FL 樓層梁（即 1F 天花結構），1F 外牆與門窗上緣依正上方梁底高程收頭（大梁底約 +500 cm、小梁底約 +530~550 cm）。IFC (20260103) 2FL 為 +460，已依建築剖面 A301／A302 上移 140 cm 至 2F +600。' },
         28, 0xe2e8f0, 0.5);
     }
     // --- B. 2FL 降版 (IFC 實模 21 片) ---
@@ -1187,8 +1187,16 @@
         makeMat({ color: 0xa8b0bb, roughness: 0.75, transparent: true, opacity: 0.97 }),
         { type: 'ifc', tag: '2FL 降版', color: '#64748b', title: `2FL 降版（Revit 實模 ${b.elems} 片，15/18 cm）`,
           elev: `${(b.minY * 100).toFixed(0)} ～ ${(b.maxY * 100).toFixed(0)} cm`, area: `${b.topArea.toFixed(1)} m²`,
-          wp: '2F 浴廁／陽台降版（上方防水另案）', src: SRC, desc: 'IFC 2FL 樓層實際建模之降版（頂高 +360~+380 cm）。' },
+          wp: '2F 浴廁／陽台降版（上方防水另案）', src: SRC, desc: 'IFC 2FL 樓層實際建模之降版（已隨 2FL 上移 140 cm，頂高約 +500~+520 cm）。' },
         25, 0xe2e8f0, 0.5);
+    }
+    // --- B2. 1F 柱頭延伸 (IFC 1F 柱頂 +460 → 建築 2F +600) ---
+    if (ARCH.buckets.f1_cols_ext) {
+      const b = ARCH.buckets.f1_cols_ext;
+      addMesh(grpArchRoof, archGeoFromBucket('f1_cols_ext'), makeMat({ color: 0xc9ccd1, roughness: 0.8 }),
+        { type: 'ifc', tag: '1F 柱頭延伸', color: '#94a3b8', title: `1F 結構柱延伸段（${b.elems} 支）`,
+          elev: `+${Math.round(b.minY * 100)} → +${Math.round(b.maxY * 100)} cm`, area: `${b.elems} 支`, wp: '—', src: 'IFC 1F 柱斷面 ＋ 建築剖面 A301／A302',
+          desc: 'IFC 1F 柱頂為 2FL +460；建築剖面 2F 為 +600，依原柱斷面延伸至 2F 版頂。' }, 28, 0x64748b, 0.45);
     }
     // --- C. 2F 樓板 (IFC 未建 → 依 2FL 梁格封閉＋3FL 版型開口推估) ---
     {
@@ -1199,7 +1207,7 @@
           elev: `版頂 +${(ARCH.meta.slab2Top * 100).toFixed(0)} / 版底 +${(ARCH.meta.slab2Bot * 100).toFixed(0)} cm`,
           area: `${ARCH.slab2.area.toFixed(1)} m²（保留 ${ARCH.slab2.shafts} 處梯廳／電梯開口）`,
           wp: '—', src: 'IFC 2FL 梁格 ＋ 3FL 版型',
-          desc: '新版 IFC 之 2FL 僅建梁與 21 片降版，主樓板未建；此處依 2FL 梁格外框封閉、扣除 3FL 樓板之梯廳／電梯開口及降版範圍推估 15 cm 樓板（版頂 = 2FL +460）。厚度以 3FL 樓板 15 cm 為準，正式請以結構圖為準。' },
+          desc: '新版 IFC 之 2FL 僅建梁與 21 片降版，主樓板未建；此處依 2FL 梁格外框封閉、扣除 3FL 樓板之梯廳／電梯開口及降版範圍推估 15 cm 樓板（版頂 = 建築 2F +600）。厚度以 3FL 樓板 15 cm 為準，正式請以結構圖為準。' },
         30, 0xf1f5f9, 0.55);
     }
     // --- D. 中央曲線大廳屋頂 (IFC 無構件 → 示意) ---
@@ -1315,9 +1323,9 @@
     const T = toWorldY;
     addMesh(grpArch, archPosGeo(wallPos), makeMat({ color: 0xd6d3d1, roughness: 0.85, transparent: true, opacity: 0.98 }),
       { type: 'ifc', tag: '1F RC 外牆', color: '#a8a29e', title: '1F RC 外牆（A107 實牆線，全高至梁底／版底）',
-        elev: '室內 SL ～ 2FL 梁底 (+360) / 版底 (+445)', area: `A107 實牆 ${ARCH_STATS.wall.toFixed(1)} m＋門側壁／窗端補牆 ${ARCH_STATS.fill.toFixed(1)} m，厚 20 cm`,
+        elev: '室內 SL ～ 2FL 梁底 (+500) / 版底 (+585)', area: `A107 實牆 ${ARCH_STATS.wall.toFixed(1)} m＋門側壁／窗端補牆 ${ARCH_STATS.fill.toFixed(1)} m，厚 20 cm`,
         wp: '外側一次版防水上翻 30 cm', src: SRC,
-        desc: '依 A107 WALL 圖層外牆線，牆底取 S207 室內樓板高程，牆頂取正上方 2FL 梁底（轉換大梁約 +360 cm）或 2F 版底（+445 cm）。牆厚 20 cm 為示意（A107 為單線）。A107 門線多內退約 38 cm（入口凹進），門側壁與窗端至柱間 A107 未繪線，已依端點自動補 L 形 RC 牆封閉。' },
+        desc: '依 A107 WALL 圖層外牆線，牆底取 S207 室內樓板高程，牆頂取正上方 2FL 梁底（轉換大梁約 +500 cm）或 2F 版底（+585 cm）。牆厚 20 cm 為示意（A107 為單線）。A107 門線多內退約 38 cm（入口凹進），門側壁與窗端至柱間 A107 未繪線，已依端點自動補 L 形 RC 牆封閉。' },
       30, 0x78716c, 0.55);
     addMesh(grpArch, archPosGeo(curbPos), makeMat({ color: 0xe7e5e4, roughness: 0.8, transparent: true, opacity: 0.98 }),
       { type: 'ifc', tag: 'RC 止水墩', color: '#a8a29e', title: `落地窗／帷幕下 RC 止水墩（示意 ${Math.round(curbH * 100)} cm）`,
@@ -1358,8 +1366,9 @@
   }
 
   // ===== 8C. 2F～3F：RC 結構體 (IFC 實模) ＋ 門窗外飾 (G0758 GLB) =====
-  //   2F：2FL 柱 (+460→+800)、天花 = 3FL 梁＋版 (IFC 2F 無牆 → RC 牆用 GLB)
-  //   3F：3FL 柱＋RC 牆 369 道 (+800→+1140)、天花 = 4FL 梁＋版
+  //   樓層高程依建築剖面 A301/A302：2F +600、3F +1020、4F +1360（IFC 為 +460/+800/+1140，已調整）
+  //   2F：2FL 柱 (+600→+1020)、天花 = 3FL 梁＋版 (IFC 2F 無牆 → RC 牆用 GLB)
+  //   3F：3FL 柱＋RC 牆 369 道 (+1020→+1360)、天花 = 4FL 梁＋版
   //   GLB 各層層底對齊 IFC 樓層，原尺寸，於上層版底截切 (GLB 2F 樓高 4.2 m > IFC 3.4 m)
   const UP = window.BH13_2F3F || null;
   const grpUp = { 2: { ifc: new THREE.Group(), glb: new THREE.Group() }, 3: { ifc: new THREE.Group(), glb: new THREE.Group() } };
@@ -1388,14 +1397,14 @@
     const sc = UP.meta.scale || 0.002;
     const SRC = 'BH13_軀體_20260103.ifc（全棟）';
     const IFC_DEF = {
-      f2_cols:   [2, 0xc9ccd1, '2F 結構柱', '2FL 柱', '柱底 2FL +460 → 柱頂 3FL +800（2F 樓高 340 cm）'],
-      f3_beams:  [2, 0xbfc5ce, '3FL 結構梁（2F 天花）', '3FL 梁', '梁底 +710~+750 → 梁頂 +800'],
-      f3_slabs:  [2, 0xd4d7dc, '3FL 樓板（2F 天花／3F 地坪）', '3FL 版', '版底 +782 → 版頂 +800（18 cm）'],
-      f3_cols:   [3, 0xc9ccd1, '3F 結構柱', '3FL 柱', '柱底 3FL +800 → 柱頂 4FL +1140'],
-      f3_walls:  [3, 0xd6d3d1, '3F RC 牆', '3FL 牆', '牆底 +800 → 牆頂 +1140'],
-      f3_frames: [3, 0xbfc5ce, '3F 結構構架', '3FL 構架', '+1080 → +1140'],
-      f4_beams:  [3, 0xbfc5ce, '4FL 結構梁（3F 天花）', '4FL 梁', '梁底 +1050~+1090 → 梁頂 +1140'],
-      f4_slabs:  [3, 0xd4d7dc, '4FL 樓板（3F 天花）', '4FL 版', '版底 +1117 → 版頂 +1140']
+      f2_cols:   [2, 0xc9ccd1, '2F 結構柱', '2FL 柱', '柱底 2F +600 → 柱頂 3F +1020（2F 樓高 420 cm；IFC 原 340 cm 已拉伸）'],
+      f3_beams:  [2, 0xbfc5ce, '3FL 結構梁（2F 天花）', '3FL 梁', '梁底 +930~+970 → 梁頂 +1020'],
+      f3_slabs:  [2, 0xd4d7dc, '3FL 樓板（2F 天花／3F 地坪）', '3FL 版', '版底 +1002 → 版頂 +1020（18 cm）'],
+      f3_cols:   [3, 0xc9ccd1, '3F 結構柱', '3FL 柱', '柱底 3F +1020 → 柱頂 4F +1360'],
+      f3_walls:  [3, 0xd6d3d1, '3F RC 牆', '3FL 牆', '牆底 +1020 → 牆頂 +1360'],
+      f3_frames: [3, 0xbfc5ce, '3F 結構構架', '3FL 構架', '+1300 → +1360'],
+      f4_beams:  [3, 0xbfc5ce, '4FL 結構梁（3F 天花）', '4FL 梁', '梁底 +1270~+1310 → 梁頂 +1360'],
+      f4_slabs:  [3, 0xd4d7dc, '4FL 樓板（3F 天花）', '4FL 版', '版底 +1337 → 版頂 +1360']
     };
     Object.keys(IFC_DEF).forEach(k => {
       const b = UP.ifc[k]; if (!b) return;
@@ -1404,7 +1413,7 @@
       const m = new THREE.Mesh(geo, makeMat({ color: col, roughness: 0.8 }));
       m.userData = { type: 'ifc', tag, color: '#94a3b8', title: `${title}（Revit 實模 ${b.elems} ${k.includes('slab') ? '片' : k.includes('wall') ? '道' : '支'}）`,
         elev, area: k === 'f3_walls' ? `牆長約 ${b.len} m` : k.includes('slab') ? `${b.topArea.toFixed(1)} m²` : `${b.elems} 支`,
-        wp: '—', src: SRC, desc: '新版全棟 IFC 依樓層歸屬擷取之結構實模（未修改尺寸）。IFC 2F 未建牆，2F RC 牆改以 G0758 建築模型顯示。' };
+        wp: '—', src: SRC, desc: '新版全棟 IFC 依樓層歸屬擷取之結構實模，平面尺寸未改；樓層高程依建築剖面 A301／A302（2026-08-06）調整：IFC 2FL +460／3FL +800／4FL +1140 → 2F +600／3F +1020／4F +1360（3FL 以上整體上移 220 cm、2F 柱拉伸為 420 cm）。IFC 2F 未建牆，2F RC 牆改以 G0758 建築模型顯示。' };
       grpUp[fl].ifc.add(m);
       grpUp[fl].ifc.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 28), makeLineMat(0x64748b, 0.45)));
     });
@@ -1422,8 +1431,8 @@
           elev: `GLB 層底 ${F.glbBase.toFixed(2)} m → IFC ${n}FL +${Math.round(F.base * 100)}；上層版底 +${Math.round(F.cut * 100)} 截切`,
           area: `${bk.tris.toLocaleString()} 三角面`, wp: '—', src: `bh13-3d-G0758 / bh13.glb（A|${n + 1}、B|${n + 1}）`,
           desc: n === 2
-            ? 'GLB 2F 樓高 4.2 m（1F 6.0 m 挑高版次），IFC 2F 為 3.4 m：構件保持原尺寸、層底對齊 2FL +460，超出 3FL 版底 (+782) 部分截切，外牆飾板／窗頂約少 0.8 m，正式以建築立面圖為準。'
-            : 'GLB 3F 樓高 3.4 m 與 IFC 相同，層底對齊 3FL +800。欄杆已簡化面數（5 cm 頂點合併）；家具、地坪、廚衛設備未納入。' };
+            ? 'GLB 2F 樓高 4.2 m 與建築剖面一致，層底對齊 2F +600（−5 cm），於 3F 版底 +1002 截切。'
+            : 'GLB 3F 樓高 3.4 m 與建築剖面一致，層底對齊 3F +1020（−5 cm）。欄杆已簡化面數（5 cm 頂點合併）；家具、地坪、廚衛設備未納入。' };
         grpUp[n].glb.add(mesh);
         if (!st.glass && key !== 'frame' && key !== 'rail') grpUp[n].glb.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 35), makeLineMat(0x1f2937, 0.22)));
       });
