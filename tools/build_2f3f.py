@@ -40,8 +40,12 @@ SEL = {  # bucket: (storey, ifc class)
     'f4_beams':  ('4FL', 'IfcBeam'),
     'f4_slabs':  ('4FL', 'IfcSlab'),
 }
+# 排除：BIMify_Col_Arch 800x650 (2FL, 汽車道頂蓋西北角)：S207/S208/S209 與 A108 均無此柱 → 轉檔殘留
+SKIP = {'03hhhin1z6v94QRSVo99fZ'}
 items = {k: [] for k in SEL}
 for e in f.by_type('IfcElement'):
+    if e.GlobalId in SKIP:
+        continue
     s = storey_of(e)
     for k, (sn, cls) in SEL.items():
         if s == sn and e.is_a(cls):
