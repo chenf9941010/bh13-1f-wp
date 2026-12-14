@@ -2429,7 +2429,7 @@
     ifc1FRecords.forEach(r => {
       if (currentMode === 'elev') {
         if (r.isBeam) {
-          r.mat.color.setHex(0xb0b8c5);
+          r.mat.color.setHex(present ? 0x7b8494 : 0xb0b8c5);
           r.mat.opacity = isolatedElev ? 0.22 : 0.96;
           r.edges.visible = !isolatedElev;
         } else if (r.isBuildup) {
@@ -2583,6 +2583,16 @@
     }
 
     grpRS1.visible = present && currentMode === 'ramp';
+    // 簡報模式：白底上改用深色邊線，版塊分界清楚
+    const edgeStyle = (m, op) => {
+      if (!m) return;
+      if (m._c0 === undefined) { m._c0 = m.color.getHex(); m._o0 = m.opacity; }
+      if (present) { m.color.setHex(0x1f2937); m.opacity = op; } else { m.color.setHex(m._c0); m.opacity = m._o0; }
+      m.transparent = true; m.needsUpdate = true;
+    };
+    ifc1FRecords.forEach(r => edgeStyle(r.edgeMat, r.isBeam ? 0.55 : 0.7));
+    if (present && currentMode === 'elev') { grpCurb.visible = false; document.getElementById('cCurb').checked = false; }
+    slabRecords.forEach(r => edgeStyle(r.edges.material, 0.6));
     updatePresentLegend();
     updateLabelVisibility();
   }
