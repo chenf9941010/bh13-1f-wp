@@ -1846,7 +1846,7 @@
   const UP = window.BH13_2F3F || null;
   const grpUp = { 2: { ifc: new THREE.Group(), glb: new THREE.Group() }, 3: { ifc: new THREE.Group(), glb: new THREE.Group() } };
   [2, 3].forEach(n => { scene.add(grpUp[n].ifc, grpUp[n].glb); grpUp[n].ifc.visible = false; grpUp[n].glb.visible = false; });
-  let archTop = 3;
+  let archTop = 1; // 預設：1F 實寸（0=僅地坪, 1=1F 實寸, 2=至 2F, 3=至 3F）
   const UP_STYLE = Object.assign({}, GLB_STYLE, {
     part: { roughness: 0.85 }
   });
@@ -2163,13 +2163,31 @@
     });
   }
   function syncUpper() {
-    // 任何模式下只要開了 1F 建築圖層（門窗外飾或 2FL 梁版），2F～3F 一併顯示，避免外殼只到 1F
-    const glbOn = document.getElementById('cArchGlb').checked;
-    const on = currentMode === 'arch' || glbOn || document.getElementById('cArchRoof').checked;
-    [2, 3].forEach(n => { grpUp[n].ifc.visible = on && archTop >= n; grpUp[n].glb.visible = on && archTop >= n && glbOn; });
+    const f1ArchOn = document.getElementById('cF1Arch').checked;
+    const showF1Struct = archTop >= 1;
+    const showF1Arch = showF1Struct && f1ArchOn;
+    grpF1Cols.visible = showF1Struct;
+    grpArchGlb.visible = showF1Arch && !!GLB1F;
+    grpLobbySteel.visible = showF1Arch;
+    grpArch.visible = false;
+    grpCurtain.visible = false;
+    const roofChk = document.getElementById('cArchRoof');
+    const showRoof = archTop >= 2 ? true : (archTop === 1 && roofChk.checked);
+    grpArchRoof.visible = showRoof;
+    if (archTop >= 2) roofChk.checked = true;
+    else if (archTop === 0) roofChk.checked = false;
+    [2, 3].forEach(n => {
+      grpUp[n].ifc.visible = archTop >= n;
+      grpUp[n].glb.visible = archTop >= n && f1ArchOn;
+    });
+    syncLobbyRoof();
     document.querySelectorAll('#archTopSeg button').forEach(b => b.classList.toggle('on', +b.dataset.top === archTop));
   }
-  function setArchTop(n) { archTop = n; syncUpper(); }
+  function setArchTop(n) {
+    archTop = Math.max(0, Math.min(3, n));
+    if (archTop === 1) document.getElementById('cArchRoof').checked = false;
+    syncUpper();
+  }
 
   // ===== 9. FLAT SURFACE-STAMPED 3D ELEVATION LABELS =====
   const ELEV_LABELS = [
@@ -2300,7 +2318,6 @@
 
   function setLabelsEnabled(on) {
     grpLabels.visible = on;
-    document.getElementById('cLabels').checked = on;
     document.getElementById('lblBtn').classList.toggle('on', on);
     if (on) updateFlatLabelFlip();
   }
@@ -2428,10 +2445,16 @@
       r.mat.needsUpdate = true;
     });
 
-    // 11B2. Solid 1F columns opacity per mode (crisp solid in elev/wp, translucent in ramp/iface)
+    // 11B2. Solid 1F columns & glass opacity per mode (crisp solid in elev/wp, lighter in ramp/iface so waterproofing shines through)
     grpF1Cols.traverse(o => {
       if (o.isMesh && o.material) {
-        o.material.opacity = (currentMode === 'ramp' || currentMode === 'iface') ? 0.26 : 0.96;
+        o.material.opacity = (currentMode === 'ramp' || currentMode === 'iface') ? 0.28 : 0.96;
+        o.material.needsUpdate = true;
+      }
+    });
+    grpArchGlb.traverse(o => {
+      if (o.isMesh && o.material && o.material.transparent) {
+        o.material.opacity = (currentMode === 'iface' || currentMode === 'ramp') ? 0.24 : (currentMode === 'wp' ? 0.45 : 0.72);
         o.material.needsUpdate = true;
       }
     });
@@ -2524,18 +2547,18 @@
       updateClipPlanes();
     };
     if (name === 'none') {
-      setVals(false, -46, 46, -26, 22, 7);
+      setVals(false, -46, 46, -26, 22, 14);
     } else if (name === 'sw') {
       // Real West Car Ramp + 1F/B1F Trench Drains + 4-step Canopy + B1~B5 U-shaped Car Ramps!
-      setVals(true, -45.5, -10.5, -18.5, 18.5, 7);
+      setVals(true, -45.5, -10.5, -18.5, 18.5, 8);
       flyTo([-64, 18, 36], [-32, -5.0, 2]);
     } else if (name === 'se') {
       // Real 21-segment East Scooter Ramp + Sloped Roof + BC-9 +232 + SE Turn to B1F!
-      setVals(true, 22.0, 44.5, -16.0, 18.5, 7);
+      setVals(true, 22.0, 44.5, -16.0, 18.5, 8);
       flyTo([66, 20, 28], [36, -1.5, 4]);
     } else if (name === 'court') {
       // Central Courtyard GL.-30 <-> +135 (165cm) & GL.+15 Tree Pits (120cm)
-      setVals(true, -20, 22, -18, 17.5, 7);
+      setVals(true, -20, 22, -18, 17.5, 9.5);
       flyTo([4, 24, 38], [0, -1, 2]);
     }
   }
@@ -2558,15 +2581,14 @@
     },
     top:      () => { applySectionPreset('none'); flyTo([0, 108, 0.5], [0, 0, 0]); },
     arch:     () => {
-      if (currentMode !== 'arch') setMode('arch');
       applySectionPreset('none');
-      document.getElementById('cArchRoof').checked = true; grpArchRoof.visible = true; setArchTop(3);
+      document.getElementById('cF1Arch').checked = true;
+      setArchTop(3);
       flyTo([-62, 40, 66], [0, 4.0, 2]);
     },
     archIn:   () => {
-      if (currentMode !== 'arch') setMode('arch');
       applySectionPreset('none');
-      document.getElementById('cArchRoof').checked = false; grpArchRoof.visible = false;
+      document.getElementById('cF1Arch').checked = true;
       setArchTop(1);
       flyTo([4, 64, 50], [0, 0.5, 2]);
     }
@@ -2660,8 +2682,11 @@
     collect(grpClearance);
     collect(grpLobbySteel);
     collect(grpArchGlb);
-    collect(grpArch);
     collect(grpArchRoof);
+    collect(grpUp[2].glb);
+    collect(grpUp[2].ifc);
+    collect(grpUp[3].glb);
+    collect(grpUp[3].ifc);
     if (measureMode) collect(grpBase);
 
     const hits = raycaster.intersectObjects(targets, false).filter(h => {
@@ -2776,27 +2801,12 @@
   function setMode(mode) {
     const prevMode = currentMode;
     currentMode = mode;
-    if (prevMode === 'arch' && mode !== 'arch') setLabelsEnabled(true);
     document.querySelectorAll('#modeBar button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
     { const ob = document.querySelector('#modeBar button.on'); if (ob && ob.scrollIntoView && prevMode !== mode) ob.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     const wantSlabs   = (mode === 'wp');
     const wantSoil    = (mode === 'wp');
     const wantIface   = (mode === 'iface' || mode === 'ramp');
     const wantCurb    = (mode === 'elev' || mode === 'wp' || mode === 'iface');
-    const wantArch    = (mode === 'arch');
-    const wantA107Arch = wantArch && !GLB1F;
-    document.getElementById('cArch').checked = wantA107Arch;
-    grpArch.visible = wantA107Arch;
-    document.getElementById('cArchGlb').checked = wantArch && !!GLB1F;
-    grpArchGlb.visible = wantArch && !!GLB1F;
-    document.getElementById('cLobbySteel').checked = wantArch;
-    grpLobbySteel.visible = wantArch;
-    syncLobbyRoof();
-    document.getElementById('cArchRoof').checked = wantArch;
-    grpArchRoof.visible = wantArch;
-    if (wantArch) { setLabelsEnabled(false); openTab('layers'); }
-    syncUpper();
-    const wantCurtain = (mode === 'wp' || mode === 'iface');
     const wantCurbWp  = (mode === 'wp' || mode === 'iface');
 
     document.getElementById('cSlabs').checked = wantSlabs;
@@ -2807,10 +2817,15 @@
     grpIfaces.visible = wantIface;
     document.getElementById('cCurb').checked = wantCurb;
     grpCurb.visible = wantCurb;
-    document.getElementById('cCurtain').checked = wantCurtain;
-    grpCurtain.visible = wantCurtain;
     document.getElementById('cCurbWp').checked = wantCurbWp;
     grpCurbWp.visible = wantCurbWp;
+    // 車道模式預設隱藏實寸門窗以便專注斜坡，切回其他模式即恢復 1F 實寸門窗
+    if (mode === 'ramp') {
+      document.getElementById('cF1Arch').checked = false;
+    } else if (prevMode === 'ramp') {
+      document.getElementById('cF1Arch').checked = true;
+    }
+    syncUpper();
 
     // In ramp mode, focus strictly on 1F->B1F ramps (auto-hide B2F~B5F ramps which do not need WP!)
     if (mode === 'ramp') {
@@ -2871,46 +2886,33 @@
   document.getElementById('btnFlyCurbCourt').addEventListener('click', () => VIEWS.curbZoom());
   document.getElementById('btnFlyCurbSouth').addEventListener('click', () => VIEWS.curbSouth());
 
-  // Layer toggles
-  document.getElementById('cIfc1F').addEventListener('change', e => grpIfc1F.visible = e.target.checked);
+  // Layer toggles (精簡統一版)
+  document.getElementById('cF1Arch').addEventListener('change', () => syncUpper());
+  document.getElementById('cArchRoof').addEventListener('change', e => {
+    if (e.target.checked && archTop === 0) archTop = 1;
+    syncUpper();
+  });
   document.getElementById('cSlabs').addEventListener('change', e => grpSlabs.visible = e.target.checked);
-  document.getElementById('cLabels').addEventListener('change', e => setLabelsEnabled(e.target.checked));
   document.getElementById('lblBtn').addEventListener('click', () => setLabelsEnabled(!grpLabels.visible));
   document.getElementById('cIfaces').addEventListener('change', e => grpIfaces.visible = e.target.checked);
   document.getElementById('cCarRamp').addEventListener('change', e => grpCarRamp.visible = e.target.checked);
   document.getElementById('cScooterRamp').addEventListener('change', e => grpScooterRamp.visible = e.target.checked);
   document.getElementById('cBase').addEventListener('change', e => grpBase.visible = e.target.checked);
-  document.getElementById('cF1Cols').addEventListener('change', e => grpF1Cols.visible = e.target.checked);
   document.getElementById('cCurb').addEventListener('change', e => grpCurb.visible = e.target.checked);
-  document.getElementById('cCurtain').addEventListener('change', e => {
-    grpCurtain.visible = e.target.checked;
-    // 防水示意窗框（固定剖切高 2.0 m、坐止水墩）與 G0758 實際門窗高程基準不同，不可疊顯
-    if (e.target.checked && grpArchGlb.visible) { document.getElementById('cArchGlb').checked = false; grpArchGlb.visible = false; syncLobbyRoof(); syncUpper(); }
-  });
   document.getElementById('cCurbWp').addEventListener('change', e => grpCurbWp.visible = e.target.checked);
   document.getElementById('cSoil').addEventListener('change', e => grpSoil.visible = e.target.checked);
   document.getElementById('cClearance').addEventListener('change', e => grpClearance.visible = e.target.checked);
   document.getElementById('cGrids').addEventListener('change', e => grpGrids.visible = e.target.checked);
-  document.getElementById('cArch').addEventListener('change', e => grpArch.visible = e.target.checked);
-  document.getElementById('cArchRoof').addEventListener('change', e => { grpArchRoof.visible = e.target.checked; syncUpper(); });
-  document.getElementById('cLobbySteel').addEventListener('change', e => { grpLobbySteel.visible = e.target.checked; syncLobbyRoof(); });
-  document.getElementById('cArchGlb').addEventListener('change', e => {
-    grpArchGlb.visible = e.target.checked;
-    document.getElementById('cLobbySteel').checked = e.target.checked;
-    grpLobbySteel.visible = e.target.checked;
-    syncLobbyRoof(); syncUpper();
-    if (e.target.checked && grpCurtain.visible) { document.getElementById('cCurtain').checked = false; grpCurtain.visible = false; }
-  });
 
   // Schematic RC Curb height slider (5~25 cm, pending RFI finalization)
   document.getElementById('curbH').addEventListener('input', e => {
     const cm = parseInt(e.target.value, 10);
     curbH = cm / 100.0;
-    document.getElementById('curbHVal').textContent = cm + ' cm (示意)';
+    document.getElementById('curbHVal').textContent = cm + ' cm';
     rebuildF1CurbAndCurtain();
     rebuildArch1F();
     rebuildArchGlb(); rebuildLobbySteel(); rebuildUpper();
-    syncLobbyRoof();
+    syncUpper();
     applyVisualMode();
   });
 
@@ -2926,7 +2928,7 @@
     rebuildF1CurbAndCurtain();
     rebuildArch1F();
     rebuildArchGlb(); rebuildLobbySteel(); rebuildUpper();
-    syncLobbyRoof();
+    syncUpper();
     applyVisualMode();
   });
 
@@ -3007,13 +3009,12 @@
   updateClipPlanes();
 
   grpSlabs.visible = document.getElementById('cSlabs').checked;
-  grpF1Cols.visible = document.getElementById('cF1Cols').checked;
   grpCurb.visible = document.getElementById('cCurb').checked;
-  grpCurtain.visible = document.getElementById('cCurtain').checked;
   grpCurbWp.visible = document.getElementById('cCurbWp').checked;
   grpClearance.visible = document.getElementById('cClearance').checked;
   grpIfaces.visible = document.getElementById('cIfaces').checked;
-  setLabelsEnabled(document.getElementById('cLabels').checked);
+  setLabelsEnabled(true);
+  syncUpper();
   applyVisualMode();
 
   const qp = new URLSearchParams(window.location.search);
@@ -3021,29 +3022,24 @@
     const cm = Math.max(5, Math.min(25, parseInt(qp.get('curbh'), 10) || 15));
     curbH = cm / 100.0;
     document.getElementById('curbH').value = cm;
-    document.getElementById('curbHVal').textContent = cm + ' cm (示意)';
+    document.getElementById('curbHVal').textContent = cm + ' cm';
     rebuildF1CurbAndCurtain();
     rebuildLobbySteel();
   }
-  if (qp.get('mode') && ['elev', 'wp', 'iface', 'ramp', 'arch'].includes(qp.get('mode'))) setMode(qp.get('mode'));
+  if (qp.get('mode') && ['elev', 'wp', 'iface', 'ramp'].includes(qp.get('mode'))) setMode(qp.get('mode'));
   if (qp.get('curb') === '1') { document.getElementById('cCurb').checked = true; grpCurb.visible = true; }
   if (qp.get('curb') === '0') { document.getElementById('cCurb').checked = false; grpCurb.visible = false; }
-  if (qp.get('curtain') === '1') { document.getElementById('cCurtain').checked = true; grpCurtain.visible = true; }
-  if (qp.get('curtain') === '0') { document.getElementById('cCurtain').checked = false; grpCurtain.visible = false; }
   if (qp.get('curbwp') === '1') { document.getElementById('cCurbWp').checked = true; grpCurbWp.visible = true; }
   if (qp.get('curbwp') === '0') { document.getElementById('cCurbWp').checked = false; grpCurbWp.visible = false; }
   if (qp.get('soil') === '1') { document.getElementById('cSoil').checked = true; grpSoil.visible = true; }
   if (qp.get('soil') === '0') { document.getElementById('cSoil').checked = false; grpSoil.visible = false; }
   if (qp.get('iface') === '0') { document.getElementById('cIfaces').checked = false; grpIfaces.visible = false; }
   if (qp.get('iface') === '1') { document.getElementById('cIfaces').checked = true; grpIfaces.visible = true; }
-  if (qp.get('a107') === '1') { document.getElementById('cArch').checked = true; grpArch.visible = true; }
-  if (qp.get('glb') === '0') { document.getElementById('cArchGlb').checked = false; grpArchGlb.visible = false; }
-  if (qp.get('steel') === '0') { document.getElementById('cLobbySteel').checked = false; grpLobbySteel.visible = false; }
-  if (qp.get('steel') === '1') { document.getElementById('cLobbySteel').checked = true; grpLobbySteel.visible = true; }
-  if (qp.get('top')) setArchTop(Math.max(1, Math.min(3, +qp.get('top') || 3)));
+  if (qp.get('f1arch') === '0' || qp.get('glb') === '0') document.getElementById('cF1Arch').checked = false;
+  if (qp.get('top') !== null) setArchTop(Math.max(0, Math.min(3, +qp.get('top'))));
+  if (qp.get('roof') === '1') document.getElementById('cArchRoof').checked = true;
+  if (qp.get('roof') === '0') document.getElementById('cArchRoof').checked = false;
   syncUpper();
-  syncLobbyRoof();
-  if (qp.get('roof') === '0') { document.getElementById('cArchRoof').checked = false; grpArchRoof.visible = false; }
   if (qp.get('labels') === '0') setLabelsEnabled(false);
   if (qp.get('labels') === '1') setLabelsEnabled(true);
   if (qp.get('panel') === '0') document.getElementById('panel').classList.add('collapsed');
