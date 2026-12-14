@@ -1242,11 +1242,17 @@
     }
     const vbox = (arr, cx, y0, y1, cz, w, d, ux, uz, nx, nz) => pushBoxPrism(arr, cx, (y0 + y1) / 2, cz, w, y1 - y0, d, ux, uz, nx, nz);
 
-    // E1. RC 外牆（地坪 → 梁底／版底）
-    (sp.walls || []).concat((sp.fills || []).map(f => Object.assign(f.slice(), { isFill: true }))).forEach(s => {
+    // E1. RC 外牆（地坪 → 梁底／版底；中央圓廳南側圓弧牆通頂至圓筒包版底 +705 並補齊 W9A 缺口）
+    const southDrumExtra = [
+      [5.11, 16.40, 5.82, 16.05, -0.45, -0.89, 7.05],
+      [5.82, 16.05, 6.35, 15.54, -0.69, -0.72, 7.05],
+      [6.35, 15.54, 6.88, 14.85, -0.79, -0.61, 7.05]
+    ];
+    (sp.walls || []).concat(southDrumExtra).concat((sp.fills || []).map(f => Object.assign(f.slice(), { isFill: true }))).forEach(s => {
       const g = spanBase(s);
       if (g.len < 0.05) return;
-      const topE = (g.top === null) ? g.eIn + DEF_OPEN_TOP_WALL : g.top;
+      const isSouthDrumWall = !s.isFill && g.mx > -3.1 && g.mx < 7.4 && g.mz > 13.0 && g.mz < 18.2;
+      const topE = isSouthDrumWall ? 7.05 : ((g.top === null) ? g.eIn + DEF_OPEN_TOP_WALL : g.top);
       if (topE <= g.eIn + 0.1) return;
       if (s.isFill) ARCH_STATS.fill += g.len; else ARCH_STATS.wall += g.len;
       vbox(wallPos, g.mx, toWorldY(g.eIn), toWorldY(topE), g.mz, g.len + 0.02, WALL_T, g.ux, g.uz, g.nx, g.nz);
@@ -1420,6 +1426,9 @@
     const sj1WingPos = [];
     const sj1DrumPos = [];
     const mullPos = [];
+    const wingGlassPos = [];
+    const drumWallPos = [];
+    const w9aGlassPos = [];
     const portalPos = [];
     const doorAluPos = [];
     const handlePos = [];
@@ -1577,7 +1586,7 @@
       grpLobbySteel.add(m);
       grpLobbySteel.add(new THREE.LineSegments(new THREE.EdgesGeometry(wingDeckGeo, 25), makeLineMat(0x475569, 0.45)));
     }
-    const drumDeckGeo = archSlabGeo([{ o: DRUM_RING, h: [] }], 8.83, 8.68);
+    const drumDeckGeo = archSlabGeo([{ o: DRUM_RING, h: [] }], 8.68, 8.53);
     if (drumDeckGeo) {
       const m = new THREE.Mesh(drumDeckGeo, deckMat);
       m.userData = {
@@ -1601,11 +1610,21 @@
     const A107 = window.BH13_A107;
     if (A107 && A107.curtains) {
       const TRANSOMS = [2.85, 4.35, 5.85];
-      A107.curtains.forEach(s => {
-        const x1 = s[0], z1 = s[1], x2 = s[2], z2 = s[3], nx = s[4], nz = s[5];
+      // 補齊東西兩翼與 A／B 棟交界（伸縮縫收頭處）A107 DXF 缺口段（同步補玻璃＋全高立柱橫料，消除接縫縫隙）
+      const WING_CLOSURES = [
+        [11.52, 10.84, 11.93, 10.59, -0.52, -0.85, true],   // 東翼南側伸縮縫缺口
+        [12.39, 10.26, 12.74, 10.00, -0.60, -0.80, true],   // 東翼南側抵 B 棟柱面收頭
+        [11.53,  7.68, 11.92,  7.48,  0.46,  0.89, true],   // 東翼北側伸縮縫缺口
+        [-8.23, 10.68, -8.63, 10.41,  0.56, -0.83, true],   // 西翼南側伸縮縫缺口
+        [-8.23,  7.55, -8.63,  7.34, -0.46,  0.89, true]    // 西翼北側伸縮縫缺口
+      ];
+      const allCurtains = A107.curtains.map(s => [s[0], s[1], s[2], s[3], s[4], s[5], false]).concat(WING_CLOSURES);
+      allCurtains.forEach(s => {
+        const x1 = s[0], z1 = s[1], x2 = s[2], z2 = s[3], nx = s[4], nz = s[5], addGlass = s[6];
         const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
         const mx = (x1 + x2) * 0.5, mz = (z1 + z2) * 0.5;
-        if (len < 0.08 || mx < -9.45 || mx > 12.75 || mz < 6.80 || mz > 18.0) return;
+        // 過濾 <0.25 m 之 DXF 端點垂直短線段（避免柱旁出現浮空黑條），僅保留中央大廳主體弧線
+        if (len < 0.25 || mx < -9.45 || mx > 12.78 || mz < 6.80 || mz > 18.0) return;
         const ux = dx / len, uz = dz / len;
         const eIn = 1.35;
         // 兩翼包版底 +695、中央圓廳包版底 +705 → 頂框精準密接包版下緣不外露
@@ -1614,7 +1633,7 @@
         const ySill = toWorldY(eIn + curbH + GROUT_H);
         const yTop  = toWorldY(cwTop);
         const yHeadBot = toWorldY(cwTop - 0.12);
-        // 檢查是否位於中央主入口門範圍（沿門框局部座標 |u| < 1.88 m, |n| < 1.1 m）→ 門上方 (+5.02 ~ +7.04) 仍佈設氣窗立柱與頂框
+        // 檢查是否位於中央主入口門範圍（沿門框局部座標 |u| < 1.88 m, |n| < 1.15 m）→ 門上方 (+5.02 ~ +7.04) 仍佈設氣窗立柱與頂框
         const du = (mx - PORTAL_CX) * PORTAL_UX + (mz - PORTAL_CZ) * PORTAL_UZ;
         const dn = (mx - PORTAL_CX) * PORTAL_NX + (mz - PORTAL_CZ) * PORTAL_NZ;
         const inEntrance = Math.abs(du) < 1.88 && Math.abs(dn) < 1.15;
@@ -1637,6 +1656,58 @@
           const yM = toWorldY(ty);
           vbox(mullPos, mx, yM - 0.035, yM + 0.035, mz, len + 0.02, 0.12, ux, uz, nx, nz);
         });
+        // 兩翼收頭補位段同步補齊全高玻璃（與 GLB 玻璃色一致，消除東／西翼接縫透光空隙）
+        if (addGlass) {
+          pushQuad(wingGlassPos, [x1, ySill + 0.09, z1], [x2, ySill + 0.09, z2], [x2, yHeadBot, z2], [x1, yHeadBot, z1]);
+        }
+      });
+    }
+
+    // ---- 5B. 中央圓廳南側全高弧形 RC 實牆 (+135 → +705) ＋ 2 處 W9A 狹長窗 (A107 / A202) ----
+    // 依 A107_20261125 與 A202 東南立面圖：南側為連續封閉圓弧實牆通頂抵圓筒包版底 (+705)，無大缺口，僅左右對稱開 2 樘 W9A (70×180 cm) 窗
+    {
+      const SOUTH_DRUM_ARC = [
+        [-2.81, 13.22], [-2.81, 14.69], [-2.82, 15.00], [-2.77, 15.30], [-2.69, 15.60], [-2.59, 15.88],
+        [-2.46, 16.15], [-2.30, 16.41], /* W9A-L */ [-1.85, 16.92], [-1.50, 17.19], [-1.11, 17.41],
+        [-0.70, 17.57], [-0.27, 17.66], [ 0.17, 17.70], [ 0.61, 17.66], [ 0.90, 17.59], [ 1.61, 17.41],
+        [ 2.32, 17.25], [ 3.02, 17.08], [ 3.73, 16.88], [ 4.42, 16.65], [ 5.11, 16.40],
+        [ 5.78, 16.06], /* W9A-R */ [ 6.32, 15.56], [ 6.88, 14.85], [ 6.98, 14.59], [ 7.06, 14.33],
+        [ 7.12, 14.06], [ 7.14, 13.79], [ 7.15, 13.52], [ 7.05, 13.10]
+      ];
+      const yWBot = toWorldY(1.35), yWTop = toWorldY(7.06);
+      const yWin0 = toWorldY(1.85), yWin1 = toWorldY(3.65); // W9A: 寬 70 × 高 180 cm (+185 ~ +365)
+      for (let i = 0; i < SOUTH_DRUM_ARC.length - 1; i++) {
+        const [x1, z1] = SOUTH_DRUM_ARC[i], [x2, z2] = SOUTH_DRUM_ARC[i + 1];
+        const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+        if (len < 0.05) continue;
+        const ux = dx / len, uz = dz / len, nx = -uz, nz = ux;
+        const mx = (x1 + x2) * 0.5, mz = (z1 + z2) * 0.5;
+        const isW9A = (i === 7 || i === 22);
+        if (isW9A) {
+          // 窗台以下實牆 (+135~+185) + 窗頂以上實牆 (+365~+706)
+          vbox(drumWallPos, mx, yWBot, yWin0, mz, len + 0.03, 0.24, ux, uz, nx, nz);
+          vbox(drumWallPos, mx, yWin1, yWTop, mz, len + 0.03, 0.24, ux, uz, nx, nz);
+          // W9A 鋁窗外框（略凸牆面 3 cm 形成俐落窗框陰影）+ 內扇 + 橫料 + 玻璃
+          vbox(mullPos, mx, yWin0, yWin0 + 0.06, mz, len, 0.27, ux, uz, nx, nz);
+          vbox(mullPos, mx, yWin1 - 0.06, yWin1, mz, len, 0.27, ux, uz, nx, nz);
+          vbox(mullPos, x1 + ux * 0.03, yWin0, yWin1, z1 + uz * 0.03, 0.06, 0.27, ux, uz, nx, nz);
+          vbox(mullPos, x2 - ux * 0.03, yWin0, yWin1, z2 - uz * 0.03, 0.06, 0.27, ux, uz, nx, nz);
+          const yMid = toWorldY(2.35);
+          vbox(mullPos, mx, yMid - 0.025, yMid + 0.025, mz, len - 0.08, 0.14, ux, uz, nx, nz);
+          pushQuad(w9aGlassPos, [x1 + ux * 0.05, yWin0 + 0.05, z1 + uz * 0.05], [x2 - ux * 0.05, yWin0 + 0.05, z2 - uz * 0.05], [x2 - ux * 0.05, yWin1 - 0.05, z2 - uz * 0.05], [x1 + ux * 0.05, yWin1 - 0.05, z1 + uz * 0.05]);
+        } else {
+          vbox(drumWallPos, mx, yWBot, yWTop, mz, len + 0.03, 0.24, ux, uz, nx, nz);
+        }
+      }
+      // 東西兩肩 D5 (100 cm) 維修門（門高 220 cm + 上方實牆至 +706）
+      [[-2.67, 12.88, 0, 1], [6.94, 12.72, 0, 1]].forEach(([dx0, dz0, ux, uz]) => {
+        const nx = -uz, nz = ux;
+        const yDTop = toWorldY(3.55);
+        vbox(drumWallPos, dx0, yDTop, yWTop, dz0, 1.00, 0.22, ux, uz, nx, nz);
+        vbox(mullPos, dx0, yWBot, yDTop, dz0 - 0.47, 0.06, 0.16, ux, uz, nx, nz);
+        vbox(mullPos, dx0, yWBot, yDTop, dz0 + 0.47, 0.06, 0.16, ux, uz, nx, nz);
+        vbox(mullPos, dx0, yDTop - 0.06, yDTop, dz0, 1.00, 0.16, ux, uz, nx, nz);
+        vbox(doorAluPos, dx0, yWBot + 0.02, yDTop - 0.06, dz0, 0.88, 0.06, ux, uz, nx, nz);
       });
     }
 
@@ -1741,6 +1812,30 @@
       type: 'curtain_frame', tag: '主入口門把', color: '#94a3b8',
       title: '不鏽鋼長型把手（把杆長 1240 mm）', elev: '+200 ～ +324 cm', area: '雙開內外共 4 支', wp: '—', src: 'A7-24', desc: ''
     }, 0);
+    mount(drumWallPos, makeMat({ color: 0xd4d2ce, roughness: 0.85, metalness: 0.02 }), {
+      type: 'ifc', tag: '大廳南側圓弧 RC 牆', color: '#a8a29e',
+      title: '中央圓廳南側全高圓弧 RC 實牆（含 W9A 狹長窗×2、D5 門×2）',
+      elev: '1F +135 → 圓筒包版底 +706 cm（連續無缺口）',
+      area: '依 A107／A202 實圖全高封閉，涵蓋南側圓弧與兩側肩部',
+      wp: '室外側一次版防水直接上翻 RC 圓弧牆面 30 cm',
+      src: 'A107_20261125 ／ A202_20261125 東南立面圖',
+      desc: '依 A107 與 A202 東南立面圖補齊南側全高弧形 RC 牆（通頂抵玫瑰金圓筒包版底 +706，封閉原缺失之弧牆缺口），並依實圖開設左右兩處 W9A (70×180 cm) 狹長窗與兩肩 D5 (100 cm) 維修門。'
+    }, 35);
+    const lobbyGlassMat = makeMat({ color: 0x2b4a63, roughness: 0.06, metalness: 0.35, transparent: true, opacity: 0.78, depthWrite: false });
+    const wingGGeo = archPosGeo(wingGlassPos.concat(w9aGlassPos));
+    if (wingGGeo) {
+      const m = new THREE.Mesh(wingGGeo, lobbyGlassMat);
+      m.renderOrder = 10;
+      m.userData = {
+        type: 'curtain_frame', tag: '大廳帷幕／W9A 玻璃', color: '#38bdf8',
+        title: '東西翼伸縮縫補齊玻璃 ＋ 南側 W9A 窗玻璃',
+        elev: '1F 止水墩頂 → 包版底 +696 cm／W9A +185~+365',
+        area: '東西翼 4 處收頭封閉 ＋ 2 樘 W9A 窗', wp: '框下崁縫收頭',
+        src: 'A107_20261125 ／ A202_20261125',
+        desc: '補齊東西翼帷幕與 A／B 棟柱體間之伸縮縫玻璃收頭，並裝設南側圓弧牆 2 樘 W9A 狹長窗玻璃。'
+      };
+      grpLobbySteel.add(m);
+    }
   }
 
   // ===== 8C. 2F～3F：RC 結構體 (IFC 實模) ＋ 門窗／RC 牆 (G0758 GLB；已移除外牆包版) =====
@@ -1812,9 +1907,260 @@
         grpUp[n].glb.add(mesh);
         if (!st.glass && key !== 'frame' && key !== 'rail') grpUp[n].glb.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 35), makeLineMat(0x1f2937, 0.22)));
       });
+      // --- 2F／3F 門窗細部構件（由真實 GLB 玻璃片分平面自動建置：外框、滴水窗台、立柱、橫料、錯位橫拉窗扇、內推扇與把手） ---
+      if (F.buckets.glass) buildUpperWinDetails(n, F.buckets.glass, sc);
     });
     const el = document.getElementById('archUpStat');
     if (el) el.textContent = `2F：柱 ${UP.ifc.f2_cols.elems}｜3FL 梁 ${UP.ifc.f3_beams.elems}＋版 ${UP.ifc.f3_slabs.elems}　3F：柱 ${UP.ifc.f3_cols.elems}｜RC 牆 ${UP.ifc.f3_walls.elems} 道（約 ${UP.ifc.f3_walls.len} m）｜4FL 梁 ${UP.ifc.f4_beams.elems}＋版 ${UP.ifc.f4_slabs.elems}`;
+  }
+
+  // ===== 8C2. 2F 商辦公設落地帷幕 ＋ 3F 住宅鋁門窗細部（依 A201/A202 立面分割與實模玻璃片精準對位） =====
+  function buildUpperWinDetails(floorNum, glassBucket, sc) {
+    const bin = atob(glassBucket.b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const i16 = new Int16Array(bytes.buffer);
+
+    // 1. 解析每個垂直玻璃三角面並依「法向量同向＋共頂點」分組為獨立平面玻璃片（自動拆開 90° L 形轉角玻璃！）
+    const tris = [];
+    for (let i = 0; i < i16.length; i += 9) {
+      const p0 = [i16[i] * sc, i16[i + 1] * sc, i16[i + 2] * sc];
+      const p1 = [i16[i + 3] * sc, i16[i + 4] * sc, i16[i + 5] * sc];
+      const p2 = [i16[i + 6] * sc, i16[i + 7] * sc, i16[i + 8] * sc];
+      const ax = p1[0] - p0[0], ay = p1[1] - p0[1], az = p1[2] - p0[2];
+      const bx = p2[0] - p0[0], by = p2[1] - p0[1], bz = p2[2] - p0[2];
+      let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+      const nl = Math.hypot(nx, ny, nz);
+      if (nl < 1e-4) continue;
+      nx /= nl; ny /= nl; nz /= nl;
+      if (Math.abs(ny) > 0.35) continue; // 略過水平面
+      const hLen = Math.hypot(nx, nz) || 1;
+      nx /= hLen; nz /= hLen;
+      // 統一法向符號便於比對共面
+      if (nx < -0.01 || (Math.abs(nx) <= 0.01 && nz < 0)) { nx = -nx; nz = -nz; }
+      const dPlane = p0[0] * nx + p0[2] * nz;
+      tris.push({ pts: [p0, p1, p2], nx, nz, dPlane });
+    }
+    if (!tris.length) return;
+
+    const parent = tris.map((_, i) => i);
+    const find = i => parent[i] === i ? i : (parent[i] = find(parent[i]));
+    const unite = (a, b) => { a = find(a); b = find(b); if (a !== b) parent[a] = b; };
+    const vmap = new Map();
+    tris.forEach((tr, ti) => {
+      const nBin = `${Math.round(tr.nx * 10)}_${Math.round(tr.nz * 10)}_${Math.round(tr.dPlane * 5)}`;
+      tr.pts.forEach(([x, y, z]) => {
+        const k = `${nBin}|${Math.round(x * 16)},${Math.round(y * 16)},${Math.round(z * 16)}`;
+        if (vmap.has(k)) unite(ti, vmap.get(k)); else vmap.set(k, ti);
+      });
+    });
+    const groups = new Map();
+    tris.forEach((tr, ti) => {
+      const r = find(ti);
+      if (!groups.has(r)) groups.set(r, []);
+      groups.get(r).push(tr);
+    });
+
+    const outerPos = [];
+    const sashPos = [];
+    const handlePos = [];
+    const vbox = (arr, cx, y0, y1, cz, w, d, ux, uz, nx, nz) => pushBoxPrism(arr, cx, (y0 + y1) * 0.5, cz, w, y1 - y0, d, ux, uz, nx, nz);
+    let panelCount = 0;
+
+    groups.forEach(tlist => {
+      // 平均法向與切向
+      let nx = 0, nz = 0;
+      tlist.forEach(t => { nx += t.nx; nz += t.nz; });
+      const nl = Math.hypot(nx, nz) || 1;
+      nx /= nl; nz /= nl;
+      const ux = -nz, uz = nx;
+
+      // 投影到 (u, y, n) 取得精準矩形窗面邊界
+      let uMin = 1e9, uMax = -1e9, yMin = 1e9, yMax = -1e9, nSum = 0, nCnt = 0;
+      tlist.forEach(t => t.pts.forEach(([x, y, z]) => {
+        const u = x * ux + z * uz;
+        const n = x * nx + z * nz;
+        if (u < uMin) uMin = u; if (u > uMax) uMax = u;
+        if (y < yMin) yMin = y; if (y > yMax) yMax = y;
+        nSum += n; nCnt++;
+      }));
+      const W = uMax - uMin, H = yMax - yMin;
+      if (W < 0.35 || H < 0.35) return;
+      // 2F 略過 1F 中央大廳弧形翼玻璃頂段（Y ∈ [6.00, 6.95] 已由 grpLobbySteel 建置全高帷幕）
+      if (floorNum === 2 && yMax < 7.05 && yMin < 6.08) return;
+
+      const uMid = (uMin + uMax) * 0.5;
+      const nMid = nSum / nCnt;
+      const pt = (u, dn) => [ux * u + nx * (nMid + dn), uz * u + nz * (nMid + dn)];
+      const y0 = toWorldY(yMin), y1 = toWorldY(yMax);
+      panelCount++;
+
+      // --- A. 2F 商辦／公設大面落地帷幕與鋁門窗（依 A201/A202 分割） ---
+      if (floorNum === 2) {
+        const F = 0.075, FD = 0.145;
+        const [cx, cz] = pt(uMid, 0);
+        const [lx, lz] = pt(uMin + F * 0.5, 0);
+        const [rx, rz] = pt(uMax - F * 0.5, 0);
+        // 外框（上框、下框＋窗台滴水壓條、左右豎框）
+        vbox(outerPos, cx, y1 - F, y1, cz, W + 0.02, FD, ux, uz, nx, nz);
+        vbox(outerPos, cx, y0, y0 + F, cz, W + 0.02, FD + 0.03, ux, uz, nx, nz);
+        vbox(outerPos, lx, y0, y1, lz, F, FD, ux, uz, nx, nz);
+        vbox(outerPos, rx, y0, y1, rz, F, FD, ux, uz, nx, nz);
+
+        // 依寬度與高度建立立柱與橫料（北向 8.5m 大跨度依 A201 採左右側窗＋中央 360cm 展示窗分割）
+        const yBotIn = y0 + F, yTopIn = y1 - F;
+        if (W >= 2.0) {
+          // 計算立柱相對座標 uRel ∈ [-W/2, +W/2]
+          let mullU = [];
+          if (Math.abs(W - 8.5) < 0.4 && Math.abs(uz) < 0.15 && (cz < -10.5)) {
+            // A201 北向店鋪 2F 標準 850 cm 門窗分割：左右各 125+120 cm，中央 360 cm 大景觀窗
+            mullU = [-3.00, -1.80, 1.80, 3.00];
+          } else {
+            const nBay = Math.max(2, Math.round(W / 1.65));
+            for (let k = 1; k < nBay; k++) mullU.push(-W * 0.5 + (W * k) / nBay);
+          }
+          mullU.forEach(du => {
+            const [mx, mz] = pt(uMid + du, 0);
+            vbox(outerPos, mx, yBotIn, yTopIn, mz, 0.065, FD * 0.92, ux, uz, nx, nz);
+          });
+
+          // 上方氣窗／推射窗橫料（距頂 65 cm，對應 A201 2F 頂部開啟扇）
+          if (H >= 2.2) {
+            const yTr = toWorldY(yMax - 0.65);
+            vbox(outerPos, cx, yTr - 0.032, yTr + 0.032, cz, W - F * 2, FD * 0.80, ux, uz, nx, nz);
+            // 落地全高帷幕增設腰線安全橫料 (+95 cm，避免整片落地玻璃無防撞分格)
+            if (H >= 3.05 && yMin <= 6.26) {
+              const yWaist = toWorldY(yMin + 0.95);
+              vbox(sashPos, cx, yWaist - 0.024, yWaist + 0.024, cz, W - F * 2, FD * 0.62, ux, uz, nx, nz);
+            }
+            // 上方氣窗內建推射窗內扇框（間隔配置，增添立體層次）
+            const edges = [-W * 0.5 + F, ...mullU, W * 0.5 - F];
+            for (let b = 0; b < edges.length - 1; b++) {
+              const bw = edges[b + 1] - edges[b];
+              if (bw < 0.75 || bw > 2.2 || (edges.length > 4 && b % 2 === 1)) continue;
+              const bu = uMid + (edges[b] + edges[b + 1]) * 0.5;
+              const [bx, bz] = pt(bu, 0.018);
+              const [blx, blz] = pt(uMid + edges[b] + 0.055, 0.018);
+              const [brx, brz] = pt(uMid + edges[b + 1] - 0.055, 0.018);
+              vbox(sashPos, bx, yTr + 0.04, yTr + 0.085, bz, bw - 0.08, 0.05, ux, uz, nx, nz);
+              vbox(sashPos, bx, yTopIn - 0.045, yTopIn, bz, bw - 0.08, 0.05, ux, uz, nx, nz);
+              vbox(sashPos, blx, yTr + 0.04, yTopIn, blz, 0.045, 0.05, ux, uz, nx, nz);
+              vbox(sashPos, brx, yTr + 0.04, yTopIn, brz, 0.045, 0.05, ux, uz, nx, nz);
+            }
+          }
+        } else {
+          // 窄窗（如 0.70×1.95 m 梯廳／浴廁窗）：內扇＋水平橫料＋把手
+          const yTr = toWorldY(yMin + H * 0.38);
+          vbox(outerPos, cx, yTr - 0.028, yTr + 0.028, cz, W - F * 2, FD * 0.75, ux, uz, nx, nz);
+          const [sx, sz] = pt(uMid, 0.014);
+          vbox(sashPos, sx, yTr + 0.04, yTr + 0.08, sz, W - F * 2.2, 0.045, ux, uz, nx, nz);
+          vbox(sashPos, sx, yTopIn - 0.04, yTopIn, sz, W - F * 2.2, 0.045, ux, uz, nx, nz);
+          const [hx, hz] = pt(uMid + (W * 0.5 - F - 0.05), 0.05);
+          vbox(handlePos, hx, yTr + 0.18, yTr + 0.34, hz, 0.022, 0.025, ux, uz, nx, nz);
+        }
+        return;
+      }
+
+      // --- B. 3F 住宅鋁門窗／陽台落地橫拉門細部（依 A201/A202 分割：外框＋錯位雙拉扇＋氣窗／防墜橫料＋把手） ---
+      const F = 0.055, FD = 0.105;
+      const [cx, cz] = pt(uMid, 0);
+      const [lx, lz] = pt(uMin + F * 0.5, 0);
+      const [rx, rz] = pt(uMax - F * 0.5, 0);
+      // 鋁窗外框四邊（下框略突出作滴水窗台）
+      vbox(outerPos, cx, y1 - F, y1, cz, W + 0.02, FD, ux, uz, nx, nz);
+      vbox(outerPos, cx, y0, y0 + F, cz, W + 0.02, FD + 0.025, ux, uz, nx, nz);
+      vbox(outerPos, lx, y0, y1, lz, F, FD, ux, uz, nx, nz);
+      vbox(outerPos, rx, y0, y1, rz, F, FD, ux, uz, nx, nz);
+
+      const yBotIn = y0 + F, yTopIn = y1 - F;
+      const innerW = W - F * 2;
+
+      if (H >= 2.75 && W >= 1.80) {
+        // 1. 陽台落地雙開橫拉門（如 2.65×3.10 m）：上方固定氣窗 (55 cm) + 下方兩扇錯位橫拉落地門＋長把手
+        const yTr = toWorldY(yMax - 0.55);
+        vbox(outerPos, cx, yTr - 0.03, yTr + 0.03, cz, innerW, FD * 0.85, ux, uz, nx, nz);
+        vbox(outerPos, cx, yTr + 0.03, yTopIn, cz, 0.045, FD * 0.72, ux, uz, nx, nz); // 氣窗中直料
+        const lw = innerW * 0.5 + 0.03;
+        [-1, 1].forEach(sg => {
+          const dn = sg * 0.018; // 前後軌道錯位 36 mm
+          const duC = sg * (innerW * 0.25 - 0.01);
+          const [sx, sz] = pt(uMid + duC, dn);
+          const [s1x, s1z] = pt(uMid + duC - lw * 0.5 + 0.025, dn);
+          const [s2x, s2z] = pt(uMid + duC + lw * 0.5 - 0.025, dn);
+          vbox(sashPos, sx, yBotIn, yBotIn + 0.075, sz, lw, 0.042, ux, uz, nx, nz);
+          vbox(sashPos, sx, yTr - 0.085, yTr - 0.03, sz, lw, 0.042, ux, uz, nx, nz);
+          vbox(sashPos, s1x, yBotIn, yTr - 0.03, s1z, 0.05, 0.042, ux, uz, nx, nz);
+          vbox(sashPos, s2x, yBotIn, yTr - 0.03, s2z, 0.05, 0.042, ux, uz, nx, nz);
+          // 落地門拉把（靠兩側豎框或中縫）
+          const [hx, hz] = pt(uMid + duC - sg * (lw * 0.5 - 0.07), dn + sg * 0.045);
+          vbox(handlePos, hx, toWorldY(yMin + 0.92), toWorldY(yMin + 1.26), hz, 0.024, 0.028, ux, uz, nx, nz);
+        });
+      } else if (W >= 1.28) {
+        // 2. 住宅橫拉氣密窗（1.30~2.50 m）：高窗 (H ≥ 1.95 m) 依 A201/A202 下方設 60 cm 防墜固定窗橫料 + 上方兩扇錯位橫拉窗扇
+        let ySash0 = yBotIn;
+        if (H >= 1.95) {
+          const yFix = toWorldY(yMin + 0.62);
+          vbox(outerPos, cx, yFix - 0.028, yFix + 0.028, cz, innerW, FD * 0.85, ux, uz, nx, nz);
+          ySash0 = yFix + 0.028;
+        }
+        const lw = innerW * 0.5 + 0.025;
+        [-1, 1].forEach(sg => {
+          const dn = sg * 0.015;
+          const duC = sg * (innerW * 0.25 - 0.008);
+          const [sx, sz] = pt(uMid + duC, dn);
+          const [s1x, s1z] = pt(uMid + duC - lw * 0.5 + 0.02, dn);
+          const [s2x, s2z] = pt(uMid + duC + lw * 0.5 - 0.02, dn);
+          vbox(sashPos, sx, ySash0, ySash0 + 0.045, sz, lw, 0.036, ux, uz, nx, nz);
+          vbox(sashPos, sx, yTopIn - 0.045, yTopIn, sz, lw, 0.036, ux, uz, nx, nz);
+          vbox(sashPos, s1x, ySash0, yTopIn, s1z, 0.04, 0.036, ux, uz, nx, nz);
+          vbox(sashPos, s2x, ySash0, yTopIn, s2z, 0.04, 0.036, ux, uz, nx, nz);
+          const yH = (ySash0 + yTopIn) * 0.5;
+          const [hx, hz] = pt(uMid + duC - sg * (lw * 0.5 - 0.055), dn + sg * 0.036);
+          vbox(handlePos, hx, yH - 0.08, yH + 0.08, hz, 0.018, 0.022, ux, uz, nx, nz);
+        });
+      } else {
+        // 3. 窄窗／推射窗／衛浴窗（W < 1.28 m）：外框＋內推窗扇（高窗含下方固定分隔橫料）＋執手
+        let ySash0 = yBotIn + 0.01;
+        if (H >= 1.65) {
+          const yFix = toWorldY(yMin + 0.62);
+          vbox(outerPos, cx, yFix - 0.026, yFix + 0.026, cz, innerW, FD * 0.80, ux, uz, nx, nz);
+          ySash0 = yFix + 0.03;
+        }
+        const [sx, sz] = pt(uMid, 0.012);
+        const [s1x, s1z] = pt(uMin + F + 0.022, 0.012);
+        const [s2x, s2z] = pt(uMax - F - 0.022, 0.012);
+        vbox(sashPos, sx, ySash0, ySash0 + 0.038, sz, innerW - 0.015, 0.04, ux, uz, nx, nz);
+        vbox(sashPos, sx, yTopIn - 0.038, yTopIn, sz, innerW - 0.015, 0.04, ux, uz, nx, nz);
+        vbox(sashPos, s1x, ySash0, yTopIn, s1z, 0.038, 0.04, ux, uz, nx, nz);
+        vbox(sashPos, s2x, ySash0, yTopIn, s2z, 0.038, 0.04, ux, uz, nx, nz);
+        const yH = (ySash0 + yTopIn) * 0.5;
+        const [hx, hz] = pt(uMax - F - 0.045, 0.042);
+        vbox(handlePos, hx, yH - 0.07, yH + 0.07, hz, 0.018, 0.024, ux, uz, nx, nz);
+      }
+    });
+
+    const outerMat = makeMat({ color: 0x2a313b, roughness: 0.36, metalness: 0.52 });
+    const sashMat  = makeMat({ color: 0x3b4452, roughness: 0.34, metalness: 0.56 });
+    const hdlMat   = makeMat({ color: 0xd1d5db, roughness: 0.20, metalness: 0.88 });
+    const ud = {
+      type: 'curtain_frame', tag: `${floorNum}F 門窗細部`, color: '#334155',
+      title: floorNum === 2 ? `2F 落地帷幕與鋁門窗細部（${panelCount} 面窗框／立柱／氣窗扇）` : `3F 住宅鋁門窗與陽台落地門細部（${panelCount} 樘外框／錯位拉扇／把手）`,
+      elev: floorNum === 2 ? '2F +600 ～ 3FL 梁底 +945 cm' : '3F +1020 ～ 4FL 梁底 +1337 cm',
+      area: `依真實玻璃窗位建置 ${panelCount} 處鋁門窗細部`,
+      wp: '外牆無包版，窗框直接崁縫於 RC 結構開口',
+      src: floorNum === 2 ? 'A108 ／ A201 ／ A202 ＋ G0758 2F 玻璃實模對位' : 'A109 ／ A201 ／ A202 ＋ G0758 3F 玻璃實模對位',
+      desc: floorNum === 2
+        ? '依 A201／A202 建築立面分割補齊 2F 商辦與公設大面落地帷幕外框、直料立柱、上方推射氣窗橫料與安全腰線橫料，解決原移除包版後 2F 門窗無框分割問題。'
+        : '依 A201／A202 立面於 3F 全數 83 處住宅門窗補繪鋁窗外框、滴水窗台、防墜固定下窗橫料、前後軌錯位雙開橫拉窗扇、陽台落地門與金屬把手。'
+    };
+    [[outerPos, outerMat, 35], [sashPos, sashMat, 0], [handlePos, hdlMat, 0]].forEach(([arr, mat, ang]) => {
+      const geo = archPosGeo(arr);
+      if (!geo) return;
+      const m = new THREE.Mesh(geo, mat);
+      m.userData = ud;
+      grpUp[floorNum].glb.add(m);
+      if (ang) grpUp[floorNum].glb.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, ang), makeLineMat(0x111827, 0.28)));
+    });
   }
   function syncUpper() {
     // 任何模式下只要開了 1F 建築圖層（門窗外飾或 2FL 梁版），2F～3F 一併顯示，避免外殼只到 1F
