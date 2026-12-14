@@ -8,7 +8,7 @@
 
   // ===== 1. ELEVATION, WATERPROOFING & RAMP METADATA =====
   const ELEV_META = {
-    'GL+135':      { label: 'GL. +135',           color: '#ff1e7a', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.35, desc: 'A/B 棟南側、曲線大廳樓板；南側室外段與室內零高差須設一次吊模 RC 止水墩（模型先採示意尺寸，待會圖定案）並由一次版防水滾塗上翻至窗框崁縫！' },
+    'GL+135':      { label: 'GL. +135',           color: '#ff1e7a', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.35, desc: 'A/B 棟南側、曲線大廳樓板；南側室外段與室內零高差須設一次吊模 RC 止水墩（模型採示意尺寸）並由一次版防水滾塗上翻至窗框崁縫！' },
     'GL+130':      { label: 'GL. +130',           color: '#e52222', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.30, desc: 'B 棟東側店舖 6 及東南外緣區；與東南 GL.+0 落差達 130 cm。' },
     'GL+100':      { label: 'GL. +100',           color: '#ff521b', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 1.00, desc: 'B 棟北側店舖 3／店舖 5 樓板；與北側中庭 GL.-30 落差達 130 cm。' },
     'GL+95':       { label: 'GL. +95 (BA-3)',     color: '#f57c00', wpColor: '#0077e6', indoorColor: '#8e95a0', y: 0.95, desc: 'B 棟北側 A 軸 BA-3 梁頂增築；與北側 GL.-30 落差 125 cm。' },
@@ -34,9 +34,9 @@
     'WP1_介面_超高落差立面_100至232cm': { name: '超高落差立面 (100~232cm)', color: '#ff2222', len: '139.04 m', area: '162.55 m²', desc: '中庭 165cm、中庭南 120cm、樹穴 120cm、B棟北 125~130cm、BC-0、WB3(+145)。立面滿噴聚脲＋陰陽角R角補強。' },
     'WP1_介面_中高落差立面_50至95cm':   { name: '中高落差立面 (50~95cm)',   color: '#ff8800', len: '66.22 m',  area: '45.36 m²',  desc: '東南 b2 弧形梁 90cm、A棟北 BA-2 80cm、西南 WB3(+125) 40~95cm。' },
     'WP1_介面_低落差與梁頂_15至45cm':   { name: '低落差與梁頂 (15~45cm)',   color: '#b43cff', len: '27.85 m',  area: '8.79 m²',   desc: '西北 GL.+0↔+30 梁頂、GL.-30↔+0、中庭南 +90↔+135。' },
-    'WP1_介面_同高程室內外止水界線':    { name: '同高程室內外零落差 (止水墩)', color: '#ff2d78', len: '351.20 m', area: '105.36 m²', desc: '★最易漏水盲點！南側 GL.+135 達 160.65m 室內外零高差，須於一次版防水前先完成一次吊模 RC 止水墩（模型先採示意，實際高度依 MO 檢討定案）與帷幕立框崁縫，再將一次版防水滾塗上翻止水墩外側至崁縫收頭。' },
+    'WP1_介面_同高程室內外止水界線':    { name: '同高程室內外零落差 (止水墩)', color: '#ff2d78', len: '351.20 m', area: '105.36 m²', desc: '★最易漏水盲點！南側 GL.+135 達 160.65m 室內外零高差，須於一次版防水前先完成一次吊模 RC 止水墩（模型採示意尺寸）與帷幕立框崁縫，再將一次版防水滾塗上翻止水墩外側至崁縫收頭。' },
     'WP1_介面_B1F外牆下翻收頭線':       { name: 'B1F 外牆下翻 50cm 收頭',    color: '#00b4d8', len: '205.06 m', area: '102.53 m²', desc: '對原土層外牆邊界（北側 WB2 71.97m 跨騎 5 座花台），一次版聚脲須垂直下翻外牆 ≥50cm＋壓條保護板。' },
-    'WP1_介面_車道與斜坡交界線':        { name: '車道與斜坡交界 (收頭30cm)',  color: '#ffd000', len: '57.35 m',  area: '17.21 m²',  desc: '西汽車道與東機車道側壁／截水溝交界，須確認上翻收頭與排水工法。' }
+    'WP1_介面_車道與斜坡交界線':        { name: '車道與斜坡交界 (收頭30cm)',  color: '#ffd000', len: '57.35 m',  area: '17.21 m²',  desc: '西汽車道與東機車道側壁／截水溝交界，防水上翻收頭 30 cm 並順接截水溝。' }
   };
 
   const RAMP_META = {
@@ -51,6 +51,16 @@
     'ramp_scooter_curb':     { name: '機車道頂板 (+168~+25)＋BC-9/斜梁', color: '#ff453a', elev: '+0 ~ +232 cm', wp: '景觀一次版聚脲＋反梁上翻', src: 'IFC #66630/#72569', fly: [[58, 12, 20], [41.0, 1.2, 9]], desc: '東南角機車道頂板斜版 (27.78 m²)＋北緣 BC-9 反梁 (+232 cm)＋西斜梁 (+222 cm)＋東斜梁 (+168 cm)，一次版聚脲防水須完整上翻至三側反梁頂面收頭！' },
     'ramp_car_b2b5':         { name: 'B2F～B5F 地下車道（免施作）',   color: '#475569', elev: '-410 → -1790 cm', wp: '免做車道防水（僅參考）', src: 'IFC 4層×53段', fly: [[-54, 4, 34], [-24, -11, 9]], desc: 'B2F～B5F 地下室迴轉車道（769.91 m²）不在車道防水施作範圍內，車道防水模式預設隱藏，僅供結構參考（點擊圖例可手動開啟）。' }
   };
+
+  // 簡報模式：1F 結構高程收斂為 4 區（面積＝S207 室外一次版水平面積，合計 1,486.26 m²）
+  const BANDS = [
+    { name: 'GL -30', sub: '中庭、北側帶狀深降版', color: '#2563eb', area: '757.62', sids: ['GL-30'] },
+    { name: 'GL +0 ～ +30', sub: '西北、東南、樹穴、梁頂', color: '#14b8a6', area: '199.31', sids: ['GL+0', 'GL+15', 'GL+30'] },
+    { name: 'GL +45 ～ +100', sub: 'A／B 棟北側、中庭南緣、斜版', color: '#e08600', area: '267.19', sids: ['GL+45', 'GL+50', 'GL+55', 'GL+90', 'GL+95', 'GL+100', 'GL+85~+30', 'SLOPE_BEAM', 'GL+168~+25'] },
+    { name: 'GL +125 以上', sub: 'A／B 棟南側、曲線大廳、WB3、BC-9', color: '#e11d48', area: '262.13', sids: ['GL+125', 'GL+130', 'GL+135', 'GL+145', 'GL+232', 'GL+45~+135'] }
+  ];
+  function bandColor(sid) { const b = BANDS.find(x => x.sids.includes(sid)); return b ? b.color : null; }
+  const RS1_COLOR = '#f07800';
 
   // True 3D elevation evaluator for S207 overlay polygons
   function evalSlabY(sid, tx, tz) {
@@ -132,6 +142,7 @@
   let zScale = 1.0;         // Default 1.0x = exact 1:1 Revit scale!
   let curbH = 0.15;         // Schematic 1F RC curb height in meters (15cm default, adjustable 5~25cm)
   let isolatedElev = null;
+  let present = false;      // 簡報模式：只留結構一次版、高程 4 區、介面與車道斜版
   const ifaceVisible = {};
   Object.keys(IFACE_META).forEach(k => ifaceVisible[k] = true);
   const rampVisible = {};
@@ -336,7 +347,7 @@
           elev: `${(b.minY * 100).toFixed(0)} ~ ${(b.maxY * 100).toFixed(0)} cm`,
           area: `${b.topArea.toFixed(1)} m² (${b.elems} 件)`,
           wp: '增築立面與頂面防水上翻', src: 'BH13_軀體_20260103.ifc',
-          desc: '包含 BA-1/2/7/8、BC-0(+194.5)、BC-8、BD-8、G2~G8 及 b9-2 等 1F 梁頂增築；增築區多位於室內外高差邊界，施工縫須加止水帶並注意防水包覆。'
+          desc: '包含 BA-1/2/7/8、BC-0(+194.5)、BC-8、BD-8、G2~G8 及 b9-2 等 1F 梁頂增築；增築區多位於室內外高差邊界，防水須連續包覆增築立面與頂面。'
         };
         grpIfc1F.add(mesh);
         const edgeMat = makeLineMat(0xffffff, 0.72);
@@ -540,6 +551,30 @@
         const edges = new THREE.LineSegments(new THREE.EdgesGeometry(capGeo, 20), edgeMatWhite);
         grpSlabs.add(edges);
         slabRecords.push({ mesh, edges, sid: sg.Sid, status: sg.Status, areaM2: sg.AreaM2, mat, meta });
+      });
+    });
+  }
+
+  // 6B. 簡報模式：S207 車道斜版 RS1 範圍（水平 247.55 m² × 斜長係數 1.014 = 250.96 m²）
+  const grpRS1 = new THREE.Group();
+  grpRS1.visible = false;
+  scene.add(grpRS1);
+  function rebuildRS1() {
+    while (grpRS1.children.length) grpRS1.remove(grpRS1.children[0]);
+    D.slabs.forEach(sg => {
+      if (sg.Sid !== 'RAMP') return;
+      (sg.Polys || []).forEach(polyObj => {
+        const loop = polyObj.o;
+        if (!loop || loop.length < 3) return;
+        const geo = buildSlopedOverlayGeo(loop, 'RAMP');
+        geo.translate(0, 0.04, 0);
+        const mat = makeMat({ color: RS1_COLOR, roughness: 0.42, transparent: true, opacity: 0.92, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.userData = { type: 'ifc', key: 'rs1', title: '車道斜版 RS1（S207 範圍）', tag: 'PU 5mm', color: RS1_COLOR,
+          elev: '1F → 地下室', area: '250.96 m²（水平 247.55 × 1.014）', wp: 'PU 5mm＋混凝土壓層 6cm', src: 'S207 115/10/02',
+          desc: '西側 207.31 m²、東側 40.24 m²（水平投影）；斜長係數依汽車坡道坡度上限 1:6 取 1.014。' };
+        grpRS1.add(mesh);
+        grpRS1.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), makeLineMat(0xffffff, 0.8)));
       });
     });
   }
@@ -902,11 +937,11 @@
       tag: 'Step 1｜示意 RC 止水墩',
       color: '#f97316',
       title: `1F 一次吊模 RC 止水墩（示意高 ${curbCm} cm × 寬 15 cm）`,
-      elev: `示意高 ${curbCm} cm（尺寸待會圖定案）`,
+      elev: `示意高 ${curbCm} cm`,
       area: `A107 真實落地窗＋帷幕線 ${glazedLen.toFixed(1)} m`,
       wp: '早於帷幕與一次版防水完成（避開柱位與門扇）',
       src: 'A107_1151125 DXF 實圖定位＋示意尺寸',
-      desc: `精準依 A107 實圖僅建置於落地窗（W35~W43/W13/DW4）與曲線帷幕（W44）下緣，完全避開 RC 柱、RC 實牆與通行門扇！目前以高 ${curbCm} cm 示意（可於圖層頁拉桿調 5~25 cm），實際尺寸待 MO 會圖定案後更新。`
+      desc: `精準依 A107 實圖僅建置於落地窗（W35~W43/W13/DW4）與曲線帷幕（W44）下緣，完全避開 RC 柱、RC 實牆與通行門扇！目前以高 ${curbCm} cm 示意（可於圖層頁拉桿調 5~25 cm），`
     });
     if (curbMesh) grpCurb.add(curbMesh);
     if (curbTopLines.length) {
@@ -987,7 +1022,7 @@
       type: 'curb_wp',
       tag: 'Step 3｜防水滾塗上翻止水墩',
       color: '#00c8ff',
-      title: '1F 一次版防水滾塗上翻止水墩外側（5mm PU／聚脲）',
+      title: '1F 一次版防水上翻止水墩外側（聚脲 2mm）',
       elev: `由室外一次版連續上翻至止水墩頂＋崁縫 (+${curbCm + 3} cm)`,
       area: `落地窗／帷幕防水上翻總長 ${glazedLen.toFixed(1)} m`,
       wp: '收頭於窗框下緣泥漿崁縫處',
@@ -1217,7 +1252,7 @@
       const geo = archSlabGeo(ARCH.lobbyRoof.polys, ARCH.meta.lobbyTop, ARCH.meta.lobbyBot);
       lobbyRoofMesh = addMesh(grpArchRoof, geo,
         makeMat({ color: 0xfcd9a8, roughness: 0.7, transparent: true, opacity: 0.55 }),
-        { type: 'ifc', tag: '示意（待確認）', color: '#f59e0b', title: '中央曲線大廳屋頂（示意）',
+        { type: 'ifc', tag: '示意', color: '#f59e0b', title: '中央曲線大廳屋頂（示意）',
           elev: `示意與 2F 版同高 +${(ARCH.meta.lobbyBot * 100).toFixed(0)}~+${(ARCH.meta.lobbyTop * 100).toFixed(0)} cm`,
           area: `${ARCH.lobbyRoof.area.toFixed(1)} m²（S207 室內 GL+135 扣除 2F 樓板）`, wp: '屋面防水另案檢討', src: 'S207 室內範圍（IFC 無此構件）',
           desc: '新版全棟 IFC 於兩棟之間的曲線大廳無屋頂構件，為使 1F 外殼完整先以半透明示意版表示，高程與範圍待建築／結構圖確認。' },
@@ -2166,7 +2201,7 @@
     const f1ArchOn = document.getElementById('cF1Arch').checked;
     const showF1Struct = archTop >= 1;
     const showF1Arch = showF1Struct && f1ArchOn;
-    grpF1Cols.visible = showF1Struct;
+    grpF1Cols.visible = showF1Struct && !present;
     grpArchGlb.visible = showF1Arch && !!GLB1F;
     grpLobbySteel.visible = showF1Arch;
     grpArch.visible = false;
@@ -2311,6 +2346,7 @@
       let show = true;
       if (isolatedElev && currentMode === 'elev' && lr.sid !== isolatedElev) show = false;
       if (currentMode === 'ramp' && lr.sid !== 'RAMP' && lr.sid !== 'GL+168~+25' && lr.sid !== 'GL+232' && lr.sid !== 'GL+85~+30' && lr.sid !== 'GL+125' && lr.sid !== 'GL+145') show = false;
+      if (present && /^(1F截水溝|階梯頂蓋)/.test(lr.item.text)) show = false;
       if (show && clipOn) show = clipPlanes.every(pl => pl.distanceToPoint(lr.anchor) >= -0.05);
       lr.group.visible = show;
     });
@@ -2401,7 +2437,7 @@
           r.mat.opacity = isolatedElev ? 0.22 : 0.96;
           r.edges.visible = !isolatedElev;
         } else {
-          r.mat.color.set(r.meta.color);
+          r.mat.color.set((present && bandColor(r.sid)) || r.meta.color);
           const dim = isolatedElev && r.sid !== isolatedElev;
           r.mat.opacity = dim ? 0.14 : 0.96;
           r.edges.visible = !dim;
@@ -2418,16 +2454,27 @@
           r.edges.visible = !r.isBeam;
         }
       } else if (currentMode === 'iface') {
-        r.mat.color.setHex(0x374151);
-        r.mat.opacity = 0.36;
-        r.edges.visible = false;
+        const bc = present && !r.isBeam && !r.isBuildup && bandColor(r.sid);
+        if (bc) {
+          r.mat.color.set(bc);
+          r.mat.opacity = 0.55;
+          r.edges.visible = true;
+        } else {
+          r.mat.color.setHex(0x374151);
+          r.mat.opacity = 0.36;
+          r.edges.visible = false;
+        }
       } else if (currentMode === 'arch') {
         // 建築完成：1F 樓板改清水混凝土色、梁與增築同色系
         r.mat.color.setHex(r.isBeam ? 0xb0b8c5 : (r.isBuildup ? 0xc4b9a8 : 0xcfd3d8));
         r.mat.opacity = 0.98;
         r.edges.visible = !r.isBeam;
       } else if (currentMode === 'ramp') {
-        if (r.rampKey === 'ramp_scooter_curb') {
+        if (present) {
+          r.mat.color.setHex(0x9ca3af);
+          r.mat.opacity = r.isBeam ? 0.30 : 0.45;
+          r.edges.visible = !r.isBeam;
+        } else if (r.rampKey === 'ramp_scooter_curb') {
           r.mat.color.set(RAMP_META['ramp_scooter_curb'].color);
           r.mat.opacity = 0.96;
           r.edges.visible = true;
@@ -2464,12 +2511,21 @@
       const show = rampVisible[r.key] !== false;
       r.mesh.visible = show;
       r.edges.visible = show;
-      if (currentMode === 'ramp') {
+      if (currentMode === 'ramp' && present) {
+        r.mat.color.setHex(0x6b7280);
+        r.mat.opacity = 0.35;
+        r.mat.emissiveIntensity = 0;
+        r.edgeMat.opacity = 0.35;
+      } else if (currentMode === 'ramp') {
         r.mat.color.set(r.meta.color);
         r.mat.opacity = (r.key === 'ramp_car_b2b5') ? 0.25 : 0.96;
         r.mat.emissive.set(r.key.startsWith('drain_') ? r.meta.color : '#000000');
         r.mat.emissiveIntensity = r.key.startsWith('drain_') ? 0.45 : 0.08;
         r.edgeMat.opacity = (r.key === 'ramp_car_b2b5') ? 0.22 : 0.85;
+      } else if (currentMode === 'wp' && present) {
+        r.mat.color.set(r.key === 'ramp_scooter_curb' ? '#0077e6' : RS1_COLOR);
+        r.mat.opacity = 0.92;
+        r.mat.emissiveIntensity = 0;
       } else if (currentMode === 'wp') {
         r.mat.color.set(r.key === 'ramp_car_b2b5' ? '#6b7280' : r.meta.color);
         r.mat.opacity = r.key === 'ramp_car_b2b5' ? 0.55 : 0.92;
@@ -2482,6 +2538,10 @@
       } else if (currentMode === 'arch') {
         r.mat.color.setHex(r.key === 'ramp_car_b2b5' ? 0x6b7280 : 0xb8bec7);
         r.mat.opacity = r.key === 'ramp_car_b2b5' ? 0.30 : 0.92;
+        r.mat.emissiveIntensity = 0;
+      } else if (present) { // elev（簡報模式：車道結構灰色參考）
+        r.mat.color.setHex(0x9ca3af);
+        r.mat.opacity = 0.9;
         r.mat.emissiveIntensity = 0;
       } else { // elev
         r.mat.color.setHex(r.elevColor);
@@ -2496,7 +2556,7 @@
     slabRecords.forEach(r => {
       if (currentMode === 'wp') {
         if (r.status === 'WP_OUTDOOR') {
-          r.mat.color.set(r.sid === 'GL+135' || r.sid === 'GL+130' ? '#ff5c5c' : r.meta.wpColor);
+          r.mat.color.set(present ? '#0077e6' : (r.sid === 'GL+135' || r.sid === 'GL+130' ? '#ff5c5c' : r.meta.wpColor));
           r.mat.opacity = 0.92;
         } else {
           r.mat.color.set('#6b7280');
@@ -2504,7 +2564,7 @@
         }
         r.edges.visible = true;
       } else if (currentMode === 'elev') {
-        r.mat.color.set(r.meta.color);
+        r.mat.color.set((present && bandColor(r.sid)) || r.meta.color);
         const dim = isolatedElev && r.sid !== isolatedElev;
         r.mat.opacity = dim ? 0.14 : 0.90;
         r.edges.visible = !dim;
@@ -2522,6 +2582,8 @@
       curtainGlassMatRef.needsUpdate = true;
     }
 
+    grpRS1.visible = present && currentMode === 'ramp';
+    updatePresentLegend();
     updateLabelVisibility();
   }
 
@@ -2556,6 +2618,14 @@
       // Real 21-segment East Scooter Ramp + Sloped Roof + BC-9 +232 + SE Turn to B1F!
       setVals(true, 22.0, 44.5, -16.0, 18.5, 8);
       flyTo([66, 20, 28], [36, -1.5, 4]);
+    } else if (name === 'courtSec') {
+      // 中庭剖面：沿 Z=+1 m 切開，由南向北看 GL+135 ↔ GL-30（165 cm）兩側立面
+      setVals(true, -24, 26, -26, 1.0, 3.0);
+      flyTo([1.5, 9.5, 27], [1.5, -0.8, -1]);
+    } else if (name === 'pitSec') {
+      // 樹穴剖面：沿 Z=+13.4 m 切過兩處樹穴，由南向北看 GL+135 ↔ GL+15（120 cm）
+      setVals(true, -16, 17, -26, 13.4, 3.0);
+      flyTo([0.6, 5.2, 31], [0.6, 0.2, 12.5]);
     } else if (name === 'court') {
       // Central Courtyard GL.-30 <-> +135 (165cm) & GL.+15 Tree Pits (120cm)
       setVals(true, -20, 22, -18, 17.5, 9.5);
@@ -2567,6 +2637,9 @@
     sw:       () => { applySectionPreset('none'); flyTo([-74, 48, 66], [2, -5.5, 0]); },
     ne:       () => { applySectionPreset('none'); flyTo([72, 48, -64], [-2, -5.5, 0]); },
     swCut:    () => applySectionPreset('sw'),
+    courtSec: () => applySectionPreset('courtSec'),
+    pitSec:   () => applySectionPreset('pitSec'),
+    rampRS1:  () => { applySectionPreset('none'); flyTo([-66, 30, 40], [-22, -1.5, 2]); },
     seCut:    () => applySectionPreset('se'),
     courtCut: () => applySectionPreset('court'),
     curbZoom: () => {
@@ -2850,8 +2923,75 @@
         openTab('iface');
       }
     }
+    enforcePresent();
     applyVisualMode();
   }
+
+  // ===== 13B. 簡報模式（不刪原資料，只切換顯示） =====
+  function enforcePresent() {
+    if (!present) return;
+    document.getElementById('cBase').checked = false;
+    grpBase.visible = false;
+    document.getElementById('cF1Arch').checked = false;
+    document.getElementById('cArchRoof').checked = false;
+    document.getElementById('cClearance').checked = false;
+    grpClearance.visible = false;
+    if (archTop !== 1) archTop = 1;
+    ['ramp_car_canopy_slabs', 'ramp_car_canopy_walls', 'drain_1f', 'drain_b1f', 'ramp_car_b2b5'].forEach(k => {
+      rampVisible[k] = false;
+      const row = document.querySelector(`#rampLegend .leg-item[data-rkey="${k}"]`);
+      if (row) row.classList.add('dim');
+    });
+    syncUpper();
+  }
+  function setPresent(on) {
+    present = !!on;
+    document.body.classList.toggle('present', present);
+    document.getElementById('presentBtn').classList.toggle('on', present);
+    if (present) {
+      enforcePresent();
+    } else {
+      document.getElementById('cBase').checked = true;
+      grpBase.visible = true;
+      document.getElementById('cF1Arch').checked = currentMode !== 'ramp';
+      ['ramp_car_canopy_slabs', 'ramp_car_canopy_walls', 'drain_1f', 'drain_b1f'].forEach(k => {
+        rampVisible[k] = true;
+        const row = document.querySelector(`#rampLegend .leg-item[data-rkey="${k}"]`);
+        if (row) row.classList.remove('dim');
+      });
+      rampVisible['ramp_car_b2b5'] = currentMode !== 'ramp';
+      syncUpper();
+    }
+    applyVisualMode();
+  }
+  function updatePresentLegend() {
+    const el = document.getElementById('presentLegend');
+    if (!el) return;
+    if (!present) { el.innerHTML = ''; return; }
+    const row = (c, name, sub, val, line) => `<div class="pl-row"><span class="pl-sw${line ? ' line' : ''}" style="background:${c}"></span><div class="pl-txt"><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</div><span class="pl-val">${val}</span></div>`;
+    let h = '';
+    if (currentMode === 'elev') {
+      h = '<div class="pl-title">1F 結構高程分區<small>S207 115/10/02＋東源定案版 10/29</small></div>' +
+        BANDS.map(b => row(b.color, b.name, b.sub, b.area + ' m²')).join('') +
+        '<div class="pl-foot">室外一次版水平面積合計 <b>1,486.26 m²</b></div>';
+    } else if (currentMode === 'wp') {
+      h = '<div class="pl-title">1F 一次版防水範圍</div>' +
+        row('#0077e6', '室外一次版　聚脲', 'B1F 頂版上方見天區', '1,486.26 m²') +
+        row('#6b7280', '室內（有頂蓋）', '免做', '1,262.93 m²') +
+        row('#86efac', '開挖線外原土層', '免做', '1,255.46 m²') +
+        row(RS1_COLOR, '車道斜版 RS1　PU 5mm', '另計', '250.96 m²');
+    } else if (currentMode === 'iface') {
+      h = '<div class="pl-title">高低差防水介面（立面收頭）</div>' +
+        Object.keys(IFACE_META).map(k => { const m = IFACE_META[k]; return row(m.color, m.name, m.len, m.area, true); }).join('') +
+        '<div class="pl-foot">合計 <b>846.72 m／441.80 m²</b></div>';
+    } else if (currentMode === 'ramp') {
+      h = '<div class="pl-title">車道斜版防水</div>' +
+        row(RS1_COLOR, '車道斜版 RS1　PU 5mm', '水平 247.55 m² × 1.014', '250.96 m²') +
+        row('#9ca3af', '車道結構（參考）', '', '');
+    }
+    el.innerHTML = h;
+  }
+  document.getElementById('presentBtn').addEventListener('click', () => setPresent(!present));
 
   // Event Listeners
   document.getElementById('themeBtn').addEventListener('click', () => {
@@ -2923,6 +3063,7 @@
     rebuildIfc1F();
     rebuildIfcRamps();
     rebuildSlabs();
+    rebuildRS1();
     rebuildInterfaces();
     rebuildLabels();
     rebuildF1CurbAndCurtain();
@@ -2999,6 +3140,7 @@
   rebuildIfc1F();
   rebuildIfcRamps();
   rebuildSlabs();
+  rebuildRS1();
   rebuildInterfaces();
   rebuildLabels();
   buildContextLayers();
@@ -3027,6 +3169,7 @@
     rebuildLobbySteel();
   }
   if (qp.get('mode') && ['elev', 'wp', 'iface', 'ramp'].includes(qp.get('mode'))) setMode(qp.get('mode'));
+  if (qp.get('present') === '1') setPresent(true);
   if (qp.get('curb') === '1') { document.getElementById('cCurb').checked = true; grpCurb.visible = true; }
   if (qp.get('curb') === '0') { document.getElementById('cCurb').checked = false; grpCurb.visible = false; }
   if (qp.get('curbwp') === '1') { document.getElementById('cCurbWp').checked = true; grpCurbWp.visible = true; }
@@ -3045,6 +3188,7 @@
   if (qp.get('panel') === '0') document.getElementById('panel').classList.add('collapsed');
   if (qp.get('hud') === '0') {
     ['top', 'modeBar', 'dock', 'panel'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
+    document.body.classList.add('hud-off');
   }
   const initView = qp.get('view');
   if (initView && VIEWS[initView]) {
