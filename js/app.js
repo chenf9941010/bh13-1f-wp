@@ -60,7 +60,7 @@
     { name: 'GL +125 以上', sub: 'A／B 棟南側、曲線大廳、WB3、BC-9', color: '#e11d48', area: '262.13', sids: ['GL+125', 'GL+130', 'GL+135', 'GL+145', 'GL+232', 'GL+45~+135'] }
   ];
   function bandColor(sid) { const b = BANDS.find(x => x.sids.includes(sid)); return b ? b.color : null; }
-  const RS1_COLOR = '#f07800';
+  const RS1_COLOR = '#7c3aed';
 
   // True 3D elevation evaluator for S207 overlay polygons
   function evalSlabY(sid, tx, tz) {
@@ -2347,6 +2347,7 @@
       if (isolatedElev && currentMode === 'elev' && lr.sid !== isolatedElev) show = false;
       if (currentMode === 'ramp' && lr.sid !== 'RAMP' && lr.sid !== 'GL+168~+25' && lr.sid !== 'GL+232' && lr.sid !== 'GL+85~+30' && lr.sid !== 'GL+125' && lr.sid !== 'GL+145') show = false;
       if (present && /^(1F截水溝|階梯頂蓋)/.test(lr.item.text)) show = false;
+      if (present && currentMode === 'ramp') show = false;
       if (show && clipOn) show = clipPlanes.every(pl => pl.distanceToPoint(lr.anchor) >= -0.05);
       lr.group.visible = show;
     });
@@ -2472,7 +2473,7 @@
       } else if (currentMode === 'ramp') {
         if (present) {
           r.mat.color.setHex(0x9ca3af);
-          r.mat.opacity = r.isBeam ? 0.30 : 0.45;
+          r.mat.opacity = r.isBeam ? 0.10 : 0.14;
           r.edges.visible = !r.isBeam;
         } else if (r.rampKey === 'ramp_scooter_curb') {
           r.mat.color.set(RAMP_META['ramp_scooter_curb'].color);
@@ -2512,10 +2513,12 @@
       r.mesh.visible = show;
       r.edges.visible = show;
       if (currentMode === 'ramp' && present) {
-        r.mat.color.setHex(0x6b7280);
-        r.mat.opacity = 0.35;
+        // 簡報模式：1F→B1F 汽、機車道斜版（Revit 實際斜面積 648.70 m²）上色，其餘淡化
+        const wpRamp = ['ramp_car_1f_entry', 'ramp_car_1f_curve', 'ramp_scooter_1f_open', 'ramp_scooter_1f_under'].includes(r.key);
+        r.mat.color.set(wpRamp ? RS1_COLOR : '#6b7280');
+        r.mat.opacity = wpRamp ? 0.95 : 0.35;
         r.mat.emissiveIntensity = 0;
-        r.edgeMat.opacity = 0.35;
+        r.edgeMat.opacity = wpRamp ? 0.8 : 0.35;
       } else if (currentMode === 'ramp') {
         r.mat.color.set(r.meta.color);
         r.mat.opacity = (r.key === 'ramp_car_b2b5') ? 0.25 : 0.96;
@@ -2556,7 +2559,7 @@
     slabRecords.forEach(r => {
       if (currentMode === 'wp') {
         if (r.status === 'WP_OUTDOOR') {
-          r.mat.color.set(present ? '#0077e6' : (r.sid === 'GL+135' || r.sid === 'GL+130' ? '#ff5c5c' : r.meta.wpColor));
+          r.mat.color.set(present ? (bandColor(r.sid) || '#0077e6') : (r.sid === 'GL+135' || r.sid === 'GL+130' ? '#ff5c5c' : r.meta.wpColor));
           r.mat.opacity = 0.92;
         } else {
           r.mat.color.set('#6b7280');
@@ -2568,6 +2571,10 @@
         const dim = isolatedElev && r.sid !== isolatedElev;
         r.mat.opacity = dim ? 0.14 : 0.90;
         r.edges.visible = !dim;
+      } else if (present && currentMode === 'iface') {
+        r.mat.color.set(bandColor(r.sid) || '#374151');
+        r.mat.opacity = r.status === 'WP_OUTDOOR' ? 0.6 : 0.3;
+        r.edges.visible = true;
       } else {
         r.mat.color.set(r.status === 'WP_OUTDOOR' ? '#1e3a5f' : '#374151');
         r.mat.opacity = 0.35;
@@ -2582,7 +2589,9 @@
       curtainGlassMatRef.needsUpdate = true;
     }
 
-    grpRS1.visible = present && currentMode === 'ramp';
+    grpRS1.visible = false;
+    grpIfc1F.visible = !(present && currentMode === 'ramp');  // 簡報車道頁：拿掉 1F 版，直接看到 1F→B1F 斜版
+    ifcBaseRecords.forEach(r => { if (r.key === 'ramp_walls' && present && currentMode === 'ramp') { r.mat.opacity = 0.18; r.edgeMat.opacity = 0.25; } });  // 改用 Revit 實際斜面（RS1 水平投影範圍僅留資料）
     // 簡報模式：白底上改用深色邊線，版塊分界清楚
     const edgeStyle = (m, op) => {
       if (!m) return;
@@ -2947,6 +2956,10 @@
     document.getElementById('cClearance').checked = false;
     grpClearance.visible = false;
     if (archTop !== 1) archTop = 1;
+    // 簡報模式：版面用 S207 高程分區面（連續覆蓋梁頂，梁上同樣有防水）
+    const ovl = currentMode !== 'ramp';
+    document.getElementById('cSlabs').checked = ovl;
+    grpSlabs.visible = ovl;
     ['ramp_car_canopy_slabs', 'ramp_car_canopy_walls', 'drain_1f', 'drain_b1f', 'ramp_car_b2b5'].forEach(k => {
       rampVisible[k] = false;
       const row = document.querySelector(`#rampLegend .leg-item[data-rkey="${k}"]`);
@@ -2956,6 +2969,7 @@
   }
   function setPresent(on) {
     present = !!on;
+    grpGrids.position.y = present ? 20.25 : 0;  // 軸線由 BBS 提高到 1F（約 GL-35）
     document.body.classList.toggle('present', present);
     document.getElementById('presentBtn').classList.toggle('on', present);
     if (present) {
@@ -2970,6 +2984,8 @@
         if (row) row.classList.remove('dim');
       });
       rampVisible['ramp_car_b2b5'] = currentMode !== 'ramp';
+      grpSlabs.visible = currentMode === 'wp';
+      document.getElementById('cSlabs').checked = grpSlabs.visible;
       syncUpper();
     }
     applyVisualMode();
@@ -2985,19 +3001,20 @@
         BANDS.map(b => row(b.color, b.name, b.sub, b.area + ' m²')).join('') +
         '<div class="pl-foot">室外一次版水平面積合計 <b>1,486.26 m²</b></div>';
     } else if (currentMode === 'wp') {
-      h = '<div class="pl-title">1F 一次版防水範圍</div>' +
-        row('#0077e6', '室外一次版　聚脲', 'B1F 頂版上方見天區', '1,486.26 m²') +
+      h = '<div class="pl-title">1F 一次版防水範圍（室外聚脲 1,486.26 m²）</div>' +
+        BANDS.map(b => row(b.color, '室外 ' + b.name, b.sub, b.area + ' m²')).join('') +
         row('#6b7280', '室內（有頂蓋）', '免做', '1,262.93 m²') +
         row('#86efac', '開挖線外原土層', '免做', '1,255.46 m²') +
-        row(RS1_COLOR, '車道斜版 RS1　PU 5mm', '另計', '250.96 m²');
+        row(RS1_COLOR, '車道 1F→B1F　PU 5mm', 'Revit 實際斜面，另計', '648.70 m²');
     } else if (currentMode === 'iface') {
       h = '<div class="pl-title">高低差防水介面（立面收頭）</div>' +
         Object.keys(IFACE_META).map(k => { const m = IFACE_META[k]; return row(m.color, m.name, m.len, m.area, true); }).join('') +
         '<div class="pl-foot">合計 <b>846.72 m／441.80 m²</b></div>';
     } else if (currentMode === 'ramp') {
-      h = '<div class="pl-title">車道斜版防水</div>' +
-        row(RS1_COLOR, '車道斜版 RS1　PU 5mm', '水平 247.55 m² × 1.014', '250.96 m²') +
-        row('#9ca3af', '車道結構（參考）', '', '');
+      h = '<div class="pl-title">車道斜版防水（PU 5mm，Revit 實際斜面）</div>' +
+        row(RS1_COLOR, '西側汽車道 1F→B1F', '入口＋頂蓋下段 200.41／轉彎至 B1F 247.14', '447.55 m²') +
+        row(RS1_COLOR, '東側機車道 1F→B1F', '北段露天 106.28／轉彎至 B1F 94.88', '201.15 m²') +
+        '<div class="pl-foot">合計 <b>648.70 m²</b>（B2F 以下免做）</div>';
     }
     el.innerHTML = h;
   }
