@@ -47,16 +47,20 @@ CUT = 5.85     # 2F 版底（建築 2F +600、版厚 15 cm）
 DY = 0.05      # GLB 2F 6.05 → 建築 2F +600
 SC = 0.002
 NODES = ['A|2|預設值', 'B|2|預設值', 'C|2|預設值', 'C|3|預設值']
+LOBBY_WING_NODES = {'A|3|預設值', 'B|3|預設值'}  # 中央大廳雙翼雨遮延伸段
 ABS_NODES = {'C|2|預設值', 'C|3|預設值'}
-GROUPS = {   # bucket: (材質清單, 說明) — 僅保留門窗玻璃、窗框與 RC 結構牆；外牆包版（石材／磚／玫瑰金鋁包板／塗裝飾條／欄杆）於防水完成後才施作，一律排除
-    'glass':  (['WINDOW玻璃'], '店面／大廳玻璃'),
-    'dark':   (['深灰窗框'], '深灰窗框'),
-    'rcwall': (['RC結構牆', '室內隔間牆'], '室內 RC 牆／隔間'),
-    'door':   (['木紋房門'], '木紋門扇'),
-    'stair':  (['樓梯踏階'], '樓梯'),
-    'misc':   (['衛浴陶瓷', '車道出標誌', '車道進標誌', '機車標誌'], '衛浴／標誌'),
+GROUPS = {   # bucket: (材質清單, 說明) — 僅保留門窗玻璃、窗框、RC 牆與中央大廳上方包版；A/B 棟外牆包版於防水完成後才施作，一律排除
+    'glass':        (['WINDOW玻璃'], '店面／大廳玻璃'),
+    'dark':         (['深灰窗框'], '深灰窗框'),
+    'rcwall':       (['RC結構牆', '室內隔間牆'], '室內 RC 牆／隔間'),
+    'door':         (['木紋房門'], '木紋門扇'),
+    'stair':        (['樓梯踏階'], '樓梯'),
+    'misc':         (['衛浴陶瓷', '車道出標誌', '車道進標誌', '機車標誌'], '衛浴／標誌'),
+    'lobby_canopy': (['BR 309玫瑰金'], '中央大廳上方包版／雨遮'),
+    'lobby_roof':   (['米白牆面'], '中央大廳屋頂面'),
 }
-MAT2G = {m: g for g, (ms, _) in GROUPS.items() for m in ms}
+LOBBY_TOP_MATS = {'BR 309玫瑰金': 'lobby_canopy', '米白牆面': 'lobby_roof'}
+MAT2G = {m: g for g, (ms, _) in GROUPS.items() if g not in ('lobby_canopy', 'lobby_roof') for m in ms}
 
 b = open(GLB, 'rb').read()
 L = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + L])
@@ -112,31 +116,41 @@ buckets = {g: [] for g in GROUPS}
 colors = {g: [] for g in GROUPS}
 stat = {g: 0 for g in GROUPS}
 for node in j['nodes']:
-    if node['name'] not in NODES: continue
+    is_wing = node['name'] in LOBBY_WING_NODES
+    if node['name'] not in NODES and not is_wing: continue
     for p in j['meshes'][node['mesh']]['primitives']:
         mn = mats[p['material']]['name']
-        g = MAT2G.get(mn)
+        is_lobby_top = (node['name'] in ABS_NODES or is_wing) and mn in LOBBY_TOP_MATS
+        g = LOBBY_TOP_MATS[mn] if is_lobby_top else (None if is_wing else MAT2G.get(mn))
         if not g: continue
         bv = j['bufferViews'][p['extensions']['KHR_draco_mesh_compression']['bufferView']]
         dm = DracoPy.decode(BIN[bv.get('byteOffset', 0):bv.get('byteOffset', 0) + bv['byteLength']])
         v = np.array(dm.points, dtype=float).reshape(-1, 3); f = np.array(dm.faces).reshape(-1, 3)
-        w = np.c_[cA * v[:, 0] - sA * v[:, 2] + TX, v[:, 1], sA * v[:, 0] + cA * v[:, 2] + TZ]
+        w = np.c_[cA * v[:, 0] - sA * v[:, 2] + TX, v[:, 1] - DY, sA * v[:, 0] + cA * v[:, 2] + TZ]
+        if is_lobby_top:
+            T = w[f]
+            cx, cz = T[:, :, 0].mean(1), T[:, :, 2].mean(1)
+            x0, x1, z1 = (-10.6, 12.6, 13.5) if is_wing else (-11.0, 13.0, 18.5)
+            keep = (T[:, :, 1].min(1) >= 6.85) & (T[:, :, 1].max(1) <= 9.20) & (cx >= x0) & (cx <= x1) & (cz >= 4.8) & (cz <= z1)
+            T = T[keep]
+            if not len(T): continue
+            buckets[g].append(T.reshape(-1, 3))
+            colors[g].append((mat_color(p['material']), len(T)))
+            stat[g] += len(T)
+            continue
         # 連通構件 → 各取底板高程
         n = len(w)
         A = coo_matrix((np.ones(len(f) * 2), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), shape=(n, n))
         nc, lab = connected_components(A, directed=False)
-        y = w[:, 1].copy()
         incut = np.zeros(nc, bool)
         for c in (range(0) if node['name'] in ABS_NODES else range(nc)):
             m = lab == c
             cx, cz = w[m, 0].mean(), w[m, 2].mean()
             # 建築剖面 A301/A302：2F +600 = GLB 6.05 − 0.05 → 構件沿用 GLB 絕對高程 (−5 cm)，不再以 S207 樓板重設底高
             incut[c] = SLAB2.contains(Point(cx, cz))
-        w[:, 1] = y - DY
         T = w[f]
         cut = incut[lab[f[:, 0]]]
         if cut.any(): T = np.concatenate([T[~cut], clip_tris(T[cut], CUT)])
-        if g == 'rail': T = decimate(T, 0.05)
         buckets[g].append(T.reshape(-1, 3))
         colors[g].append((mat_color(p['material']), len(T)))
         stat[g] += len(f)

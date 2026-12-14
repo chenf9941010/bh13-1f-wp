@@ -1052,12 +1052,14 @@
   grpArchRoof.visible = false;
   grpArchGlb.visible = false;
   const GLB_STYLE = {
-    glass:  { color: 0x2b4a63, opacity: 0.78, roughness: 0.06, metalness: 0.35, glass: true },  // 同 G0758 原材質：深藍灰玻璃（原為不透明）
-    dark:   { metalness: 0.15, roughness: 0.45 },
-    rcwall: { roughness: 0.82 },
-    door:   { roughness: 0.5 },
-    stair:  { roughness: 0.75 },
-    misc:   { roughness: 0.4 }
+    glass:        { color: 0x2b4a63, opacity: 0.78, roughness: 0.06, metalness: 0.35, glass: true },  // 同 G0758 原材質：深藍灰玻璃（原為不透明）
+    lobby_canopy: { metalness: 0.18, roughness: 0.42 },
+    lobby_roof:   { roughness: 0.8 },
+    dark:         { metalness: 0.15, roughness: 0.45 },
+    rcwall:       { roughness: 0.82 },
+    door:         { roughness: 0.5 },
+    stair:        { roughness: 0.75 },
+    misc:         { roughness: 0.4 }
   };
   function rebuildArchGlb() {
     while (grpArchGlb.children.length) grpArchGlb.remove(grpArchGlb.children[0]);
@@ -1086,16 +1088,19 @@
       });
       const mesh = new THREE.Mesh(geo, mat);
       if (st.glass) mesh.renderOrder = 10;   // 玻璃最後畫：否則後方構件會蓋掉玻璃（玻璃不寫深度）
+      const isLobbyTop = key === 'lobby_canopy' || key === 'lobby_roof';
       mesh.userData = {
-        type: 'ifc', tag: '1F 門窗與 RC 牆', color: '#' + mat.color.getHexString(),
-        title: `1F ${bk.label}（${bk.mats.join('、')}）`,
-        elev: `原尺寸；棟內於 2F 版底 +${Math.round(GLB1F.meta.cut * 100)} cm 截切`,
-        area: `${bk.tris.toLocaleString()} 三角面`, wp: key === 'glass' || key === 'dark' ? '框下崁縫為防水收頭' : (key === 'rcwall' ? '防水直接施作於 RC 牆面' : '—'),
-        src: 'bh13-3d-G0758 / bh13.glb（A|2、B|2、C|2、C|3；已移除外牆包版）',
-        desc: 'GLB 建築模型 1F 門窗與 RC 牆構件，平面以 A107 外牆線＋柱位最小平方對位（旋轉 59.83°）。已依現場施工順序移除外牆包版（石材、外牆磚、玫瑰金鋁包板、外牆飾條、欄杆），防水施作於裸露 RC 柱梁牆面。'
+        type: 'ifc', tag: isLobbyTop ? '中央大廳上方包版' : '1F 門窗與 RC 牆', color: '#' + mat.color.getHexString(),
+        title: isLobbyTop ? `${bk.label}（${bk.mats.join('、')}）` : `1F ${bk.label}（${bk.mats.join('、')}）`,
+        elev: isLobbyTop ? 'GL +685 ～ +905 cm（中央大廳雙翼雨遮＋圓筒屋頂）' : `原尺寸；棟內於 2F 版底 +${Math.round(GLB1F.meta.cut * 100)} cm 截切`,
+        area: `${bk.tris.toLocaleString()} 三角面`, wp: key === 'glass' || key === 'dark' ? '框下崁縫為防水收頭' : (key === 'rcwall' ? '防水直接施作於 RC 牆面' : (isLobbyTop ? '高處造型雨遮，不影響 1F 防水施作' : '—')),
+        src: 'bh13-3d-G0758 / bh13.glb（已移除 A／B 棟外牆包版，保留中央大廳上方包版）',
+        desc: isLobbyTop
+          ? '中央曲線大廳上方圓筒造型包版與兩側弧形雨遮（Y ≥ +685 cm），位於高處不影響 1F 防水施作，予以保留呈現大廳整體輪廓。'
+          : 'GLB 建築模型 1F 門窗與 RC 牆構件，平面以 A107 外牆線＋柱位最小平方對位（旋轉 59.83°）。A／B 棟外牆包版（石材、外牆磚、玫瑰金鋁包板、外牆飾條、欄杆）已依現場施工順序移除，防水施作於裸露 RC 柱梁牆面。'
       };
       grpArchGlb.add(mesh);
-      if (!st.glass && key !== 'frame') grpArchGlb.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 35), makeLineMat(0x1f2937, 0.25)));
+      if (!st.glass && key !== 'lobby_canopy') grpArchGlb.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 35), makeLineMat(0x1f2937, 0.25)));
     });
   }
   const ARCH_STATS = { wall: 0, fill: 0, win: 0, cw: 0, door: 0, doorN: 0 };
