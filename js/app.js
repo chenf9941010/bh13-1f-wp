@@ -1047,10 +1047,12 @@
   const grpArchRoof  = new THREE.Group(); // 2FL 梁＋2F 樓板＋大廳示意屋頂
   const GLB1F = window.BH13_1F_GLB || null;
   const grpArchGlb   = new THREE.Group(); // 1F 門窗與 RC 牆體（bh13-3d-G0758 GLB 對位；已移除外牆包版）
-  scene.add(grpArch, grpArchRoof, grpArchGlb);
+  const grpLobbySteel = new THREE.Group(); // 中央曲線大廳鋼構（S207/S208/S911 SC1/SC2/BR1/SJ1/DS1）＋全高帷幕＋A724 主入口門
+  scene.add(grpArch, grpArchRoof, grpArchGlb, grpLobbySteel);
   grpArch.visible = false;
   grpArchRoof.visible = false;
   grpArchGlb.visible = false;
+  grpLobbySteel.visible = false;
   const GLB_STYLE = {
     glass:        { color: 0x2b4a63, opacity: 0.78, roughness: 0.06, metalness: 0.35, glass: true },  // 同 G0758 原材質：深藍灰玻璃（原為不透明）
     lobby_canopy: { metalness: 0.18, roughness: 0.42 },
@@ -1254,7 +1256,8 @@
     function glazing(s, isCW) {
       const g = spanBase(s);
       if (g.len < 0.05) return;
-      const topE = (g.top === null) ? ARCH.meta.lobbyBot : g.top;
+      const isLobbyCW = isCW && g.mx > -9.45 && g.mx < 12.75 && g.mz > 6.80;
+      const topE = isLobbyCW ? 6.95 : ((g.top === null) ? ARCH.meta.lobbyBot : g.top);
       const yIn = toWorldY(g.eIn), yCurb = toWorldY(g.eIn + curbH), ySill = toWorldY(g.eIn + curbH + GROUT_H + SILL_H);
       const yHead = toWorldY(topE), yHeadBot = toWorldY(topE - 0.10);
       if (yHeadBot - ySill < 0.3) return;
@@ -1359,10 +1362,385 @@
   }
   let archGlassMats = [];
   let lobbyRoofMesh = null;
-  function syncLobbyRoof() {  // GLB 已含大廳屋頂 → 顯示 GLB 時隱藏示意屋頂
+  function syncLobbyRoof() {  // GLB 或中央大廳鋼構已含屋頂 → 顯示時隱藏示意屋頂
     if (!lobbyRoofMesh) return;
-    lobbyRoofMesh.visible = !grpArchGlb.visible;
+    lobbyRoofMesh.visible = !grpArchGlb.visible && !grpLobbySteel.visible;
     if (lobbyRoofMesh._edges) lobbyRoofMesh._edges.visible = lobbyRoofMesh.visible;
+  }
+
+  // ===== 8B2. 中央曲線大廳鋼構＋全高帷幕＋A724 主入口門（依 S207/S208/S911/A201/A309/A724 實圖座標建置） =====
+  function rebuildLobbySteel() {
+    while (grpLobbySteel.children.length) grpLobbySteel.remove(grpLobbySteel.children[0]);
+    const UP_V = new THREE.Vector3(0, 1, 0);
+    const steelMat  = makeMat({ color: 0x3b4859, roughness: 0.34, metalness: 0.62 });
+    const plateMat  = makeMat({ color: 0x263140, roughness: 0.42, metalness: 0.68 });
+    const deckMat   = makeMat({ color: 0x8b95a5, roughness: 0.68, metalness: 0.25 });
+    const mullMat   = makeMat({ color: 0x2f3742, roughness: 0.36, metalness: 0.55 });
+    const portalMat = makeMat({ color: 0xb8967c, roughness: 0.42, metalness: 0.28 });
+    const doorAlu   = makeMat({ color: 0x9e7d62, roughness: 0.38, metalness: 0.45 });
+    const handleMat = makeMat({ color: 0xe5e7eb, roughness: 0.18, metalness: 0.90 });
+
+    function addPipe(p0, p1, r, mat, ud, segs) {
+      const a = new THREE.Vector3(p0[0], toWorldY(p0[1]), p0[2]);
+      const b = new THREE.Vector3(p1[0], toWorldY(p1[1]), p1[2]);
+      const dir = new THREE.Vector3().subVectors(b, a);
+      const len = dir.length();
+      if (len < 0.02) return;
+      const geo = new THREE.CylinderGeometry(r, r, len, segs || 16);
+      const m = new THREE.Mesh(geo, mat);
+      m.position.addVectors(a, b).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(UP_V, dir.normalize());
+      m.userData = ud;
+      grpLobbySteel.add(m);
+    }
+    function pushBasePlate(arr, x, z, y0, sz) {
+      const yB = toWorldY(y0);
+      // 柱底鋼板 + 5cm 無收縮水泥砂漿墊層 + 十字加勁肋 (S911 詳圖 1 / 8A)
+      pushBoxPrism(arr, x, yB + 0.025, z, sz + 0.04, 0.05, sz + 0.04, 1, 0, 0, 1);
+      pushBoxPrism(arr, x, yB + 0.066, z, sz, 0.032, sz, 1, 0, 0, 1);
+      pushBoxPrism(arr, x, yB + 0.17, z, sz * 0.92, 0.18, 0.018, 1, 0, 0, 1);
+      pushBoxPrism(arr, x, yB + 0.17, z, 0.018, 0.18, sz * 0.92, 1, 0, 0, 1);
+    }
+    function pushIBeam(arr, x1, z1, x2, z2, yTopM, H, B, tf, tw) {
+      const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+      if (len < 0.05) return;
+      const ux = dx / len, uz = dz / len, nx = -uz, nz = ux;
+      const mx = (x1 + x2) * 0.5, mz = (z1 + z2) * 0.5;
+      const yT = toWorldY(yTopM), yB = toWorldY(yTopM - H);
+      const hW = yT - yB;
+      const tfW = Math.max(0.014, hW * (tf / H));
+      // 上翼板、下翼板、腹板（真正 RH-350×175 H 型鋼斷面）
+      pushBoxPrism(arr, mx, yT - tfW * 0.5, mz, len + 0.04, tfW, B, ux, uz, nx, nz);
+      pushBoxPrism(arr, mx, yB + tfW * 0.5, mz, len + 0.04, tfW, B, ux, uz, nx, nz);
+      pushBoxPrism(arr, mx, (yT + yB) * 0.5, mz, len + 0.04, Math.max(0.02, hW - 2 * tfW), tw, ux, uz, nx, nz);
+    }
+    const vbox = (arr, cx, y0, y1, cz, w, d, ux, uz, nx, nz) => pushBoxPrism(arr, cx, (y0 + y1) * 0.5, cz, w, y1 - y0, d, ux, uz, nx, nz);
+
+    const platePos = [];
+    const sj1WingPos = [];
+    const sj1DrumPos = [];
+    const mullPos = [];
+    const portalPos = [];
+    const doorAluPos = [];
+    const handlePos = [];
+
+    // ---- 1. 8 支 SC1 圓形鋼管柱 (Φ356×12 STK490, S207/S208/S911 詳圖 1) ----
+    // 依 A309 剖面：圓廳鋼構柱與 SJ1 環梁位於玫瑰金鋁板包版＋骨架內側約 25 cm，依 GLB 圓廳中心 (1.87, 12.99) 對位內縮不外露
+    const DRUM_CX = 1.87, DRUM_CZ = 12.99;
+    const fitDrum = ([x, z]) => [
+      DRUM_CX + ((x - 0.28) - DRUM_CX) * 0.915,
+      DRUM_CZ + ((z + 0.16) - DRUM_CZ) * 0.915
+    ];
+    const D_SC1 = [
+      fitDrum([-1.475, 9.281]),
+      fitDrum([ 5.029, 9.281]),
+      fitDrum([-2.834, 13.029]),
+      fitDrum([ 7.125, 12.825]),
+      fitDrum([ 0.717, 17.653]),
+      fitDrum([ 5.308, 16.408])
+    ];
+    const sc1WingUd = {
+      type: 'ifc', tag: '鋼構柱 SC1', color: '#3b4859',
+      title: '中央大廳兩翼圓形鋼管柱 SC1（Φ356×12 STK490）',
+      elev: '1F 結構面 +135 → 兩翼鋼梁頂 +725 cm（H = 5.90 m）',
+      area: '2 支（東西翼南側，底板 PL 32×550×550 ＋ 12-M28 錨栓）',
+      wp: '柱底 5cm 無收縮砂漿＋防水上翻收頭',
+      src: 'S207_1151002 ／ S208 ／ S911 詳圖 1、1A',
+      desc: '依 S207／S208 實圖座標建置，承托東西兩翼 SJ1（RH-350×175）鋼構屋頂與 DS1（150 mm）鋼承板。'
+    };
+    const sc1DrumUd = {
+      type: 'ifc', tag: '鋼構柱 SC1', color: '#3b4859',
+      title: '中央圓廳高屋頂圓形鋼管柱 SC1（Φ356×12 STK490）',
+      elev: '1F 結構面 +135 → 圓廳高屋頂鋼梁頂 +870 cm（H = 7.35 m）',
+      area: '6 支環繞中央圓廳（底板 PL 32×550×550 ＋ 12-M28 錨栓）',
+      wp: '柱底位於 1F 室內／南側圓牆邊界',
+      src: 'S207_1151002 ／ S208 右下圓廳大樣 ／ S911 詳圖 1、2、4、5',
+      desc: '依 S208 圓廳放大詳圖對位之 6 支 Φ356×12 圓形鋼柱，收於上方玫瑰金圓筒鋁板包版內側，支撐橢圓形 SJ1 鋼構環梁與 DS1 鋼承板。'
+    };
+    [[-5.882, 11.949], [9.932, 11.720]].forEach(([x, z]) => {
+      addPipe([x, 1.35, z], [x, 7.25, z], 0.178, steelMat, sc1WingUd, 18);
+      pushBasePlate(platePos, x, z, 1.35, 0.55);
+    });
+    D_SC1.forEach(([x, z]) => {
+      addPipe([x, 1.35, z], [x, 8.68, z], 0.178, steelMat, sc1DrumUd, 18);
+      pushBasePlate(platePos, x, z, 1.35, 0.55);
+    });
+
+    // ---- 2. 2 座 SC2＋BR1 樹狀 Y 型鋼管柱 (S207/S208/S911 詳圖 8/A201) ----
+    const sc2Ud = {
+      type: 'ifc', tag: '樹狀鋼柱 SC2+BR1', color: '#475569',
+      title: '中央大廳兩翼樹狀 Y 型鋼柱 SC2 ＋ 斜撐 BR1',
+      elev: '1F +135 → 分叉節點 +285 → 抵 SJ1 鋼梁底 +690 cm',
+      area: '2 座（西翼・東翼北向帷幕內側；主幹 Φ318×8/Φ216×8.2 ＋ 三叉 Φ191×8.2/Φ114×6）',
+      wp: '柱底基板 PL 32×520×520 ＋ 12-M25 錨栓，位於 1F 室內側',
+      src: 'S207 ／ S208（BR1 位置調整）／ S911 詳圖 8、8A、8B ／ A201 立面圖',
+      desc: '依 S911 詳圖 8 與 A201 西北立面圖繪製：下段直立鋼管 SC2 升至 +285 cm 節點後，向上分叉出 1 支中央直管（Φ191×8.2）與 2 支左右對稱斜撐 BR1（Φ114×6／Φ191×8.2），以高張力螺栓端板（PL 12×320×175）斜撐承托上方 SJ1（RH-350×175）弧形鋼梁。'
+    };
+    const SC2_TREES = [
+      { base: [-4.644, 8.512], leftEnd: [-8.24, 7.00], rightEnd: D_SC1[0] },
+      { base: [ 8.516, 8.411], leftEnd: D_SC1[1],       rightEnd: [11.55, 7.07] }
+    ];
+    SC2_TREES.forEach(tr => {
+      const [bx, bz] = tr.base;
+      pushBasePlate(platePos, bx, bz, 1.35, 0.52);
+      // 主幹 SC2 (S911 詳圖 8: Φ318×8，自 +135 至節點 +285)
+      addPipe([bx, 1.35, bz], [bx, 2.85, bz], 0.159, steelMat, sc2Ud, 18);
+      // 節點鋼環接頭
+      addPipe([bx, 2.74, bz], [bx, 2.94, bz], 0.185, plateMat, sc2Ud, 18);
+      // 左右斜撐 BR1 精準落點於前方 SJ1 鋼梁軸線 (t = 0.60)，零偏心抵接下翼板
+      const mkArm = (endPt, t) => {
+        const dx = endPt[0] - bx, dz = endPt[1] - bz, L = Math.hypot(dx, dz) || 1;
+        return { pt: [bx + dx * t, bz + dz * t], ux: dx / L, uz: dz / L };
+      };
+      const armL = mkArm(tr.leftEnd, 0.60);
+      const armR = mkArm(tr.rightEnd, 0.60);
+      const cUx = (armL.ux - armR.ux), cUz = (armL.uz - armR.uz), cL = Math.hypot(cUx, cUz) || 1;
+      const armList = [
+        { pt: armL.pt, ux: armL.ux, uz: armL.uz, r: 0.072 },
+        { pt: [bx, bz], ux: cUx / cL, uz: cUz / cL, r: 0.096 },
+        { pt: armR.pt, ux: armR.ux, uz: armR.uz, r: 0.072 }
+      ];
+      armList.forEach(a => {
+        addPipe([bx, 2.85, bz], [a.pt[0], 6.91, a.pt[1]], a.r, steelMat, sc2Ud, 14);
+        // 頂端接合端板沿 SJ1 鋼梁軸向對位 (S911 詳圖 8B: PL 12×320×175)
+        pushBoxPrism(platePos, a.pt[0], toWorldY(6.905), a.pt[1], 0.34, 0.024, 0.19, a.ux, a.uz, -a.uz, a.ux);
+      });
+    });
+
+    // ---- 3. 東西兩翼鋼構屋頂梁 SJ1 (RH-350×175) ＋ 鋼承板 DS1 (150 mm) (S208 / S303 +740 T.O.S.) ----
+    const SJ1_WINGS = [
+      // 西翼（與 A 棟 G4-1 留 20cm 伸縮縫）
+      [[-8.24, 7.00], [-8.24, 10.59]],
+      [[-8.24, 7.00], [-4.644, 8.512]],
+      [[-4.644, 8.512], D_SC1[0]],
+      [[-8.24, 10.59], [-5.882, 11.949]],
+      [[-5.882, 11.949], D_SC1[2]],
+      [[-4.644, 8.512], [-5.882, 11.949]],
+      [D_SC1[0], D_SC1[2]],
+      // 東翼（與 B 棟 G5-1 留 20cm 伸縮縫）
+      [[11.55, 7.07], [11.55, 10.28]],
+      [D_SC1[1], [8.516, 8.411]],
+      [[8.516, 8.411], [11.55, 7.07]],
+      [D_SC1[3], [9.932, 11.720]],
+      [[9.932, 11.720], [11.55, 10.28]],
+      [[8.516, 8.411], [9.932, 11.720]],
+      [D_SC1[1], D_SC1[3]]
+    ];
+    SJ1_WINGS.forEach(([a, b]) => pushIBeam(sj1WingPos, a[0], a[1], b[0], b[1], 7.25, 0.35, 0.175, 0.014, 0.011));
+
+    // ---- 4. 中央圓廳高屋頂鋼構架 SJ1 (RH-350×175) ＋ 鋼承板 DS1 (150 mm) (S208 右下大樣, +885 T.O.S.) ----
+    const DRUM_RING = [
+      [-1.475, 9.281], [-0.947, 8.781], [-0.554, 8.527], [-0.135, 8.311], [0.310, 8.146], [0.767, 8.019], [1.263, 7.943],
+      [1.758, 7.905], [2.850, 8.032], [3.295, 8.159], [3.714, 8.324], [4.121, 8.540], [4.502, 8.781], [5.029, 9.281],
+      [5.556, 9.772], [5.899, 10.204], [6.217, 10.649], [6.496, 11.119], [6.737, 11.614], [6.953, 12.122], [7.125, 12.825],
+      [7.271, 13.532], [7.258, 13.888], [7.195, 14.257], [7.106, 14.612], [6.953, 14.955], [6.763, 15.286], [6.534, 15.590],
+      [6.267, 15.870], [5.962, 16.111], [5.308, 16.408], [4.654, 16.696], [4.260, 16.835], [3.155, 17.166], [2.025, 17.445],
+      [0.894, 17.661], [0.717, 17.653], [0.247, 17.737], [-0.427, 17.686], [-1.163, 17.432], [-1.811, 17.013], [-2.319, 16.454],
+      [-2.675, 15.794], [-2.853, 15.070], [-2.878, 14.701], [-2.878, 13.748], [-2.834, 13.029], [-2.802, 12.300], [-2.688, 11.640],
+      [-2.561, 11.170], [-2.395, 10.712], [-2.180, 10.268], [-1.926, 9.861]
+    ].map(fitDrum);
+    for (let i = 0; i < DRUM_RING.length; i++) {
+      const a = DRUM_RING[i], b = DRUM_RING[(i + 1) % DRUM_RING.length];
+      pushIBeam(sj1DrumPos, a[0], a[1], b[0], b[1], 8.68, 0.35, 0.175, 0.014, 0.011);
+    }
+    // 圓廳內部井字鋼梁 (2 道東西向主 SJ1 + 2 道南北向次 SJ1 + 北弧短梁)
+    [
+      [[-1.475, 9.281], [5.029, 9.281]],
+      [[-2.834, 13.029], [7.125, 12.825]],
+      [[0.75, 9.281], [0.73, 12.95]],
+      [[0.73, 12.95], [0.717, 17.653]],
+      [[2.96, 9.281], [4.05, 12.88]],
+      [[4.05, 12.88], [5.308, 16.408]],
+      [[0.75, 9.281], [0.767, 8.019]],
+      [[2.96, 9.281], [2.850, 8.032]]
+    ].forEach(([a, b]) => {
+      const fa = fitDrum(a), fb = fitDrum(b);
+      pushIBeam(sj1DrumPos, fa[0], fa[1], fb[0], fb[1], 8.68, 0.35, 0.175, 0.014, 0.011);
+    });
+
+    // 鋼承板 DS1 (150 mm)：西翼 + 東翼 (+725~+740) 與 中央圓廳 (+868~+883)
+    const wingDeckPolys = [
+      { o: [[-8.24, 7.00], [-4.644, 8.512], D_SC1[0], D_SC1[2], [-5.882, 11.949], [-8.24, 10.59]], h: [] },
+      { o: [D_SC1[1], [8.516, 8.411], [11.55, 7.07], [11.55, 10.28], [9.932, 11.720], D_SC1[3]], h: [] }
+    ];
+    const wingDeckGeo = archSlabGeo(wingDeckPolys, 7.40, 7.25);
+    if (wingDeckGeo) {
+      const m = new THREE.Mesh(wingDeckGeo, deckMat);
+      m.userData = {
+        type: 'ifc', tag: '鋼承板 DS1', color: '#8b95a5',
+        title: '中央大廳兩翼鋼承板屋頂 DS1（厚 150 mm）',
+        elev: '板底 +725 → 板頂 +740 cm T.O.S.（2FL +600 上移 +140 cm）',
+        area: '西翼＋東翼（與 A／B 棟間設 20 cm 伸縮縫）', wp: '上方為大廳屋面防水與玫瑰金包版',
+        src: 'S208 ／ S303 ／ S304 ／ S702 鋼承板配筋詳圖',
+        desc: '依 S208 與 S303／S304 構架立面圖，中央大廳東西雙翼採鋼承板 DS1（150 mm）鋪設於 SJ1（RH-350×175）H 型鋼梁上，屋頂面高程 +740 cm，並於與 A／B 棟交界留設 20 cm 地震伸縮縫。'
+      };
+      grpLobbySteel.add(m);
+      grpLobbySteel.add(new THREE.LineSegments(new THREE.EdgesGeometry(wingDeckGeo, 25), makeLineMat(0x475569, 0.45)));
+    }
+    const drumDeckGeo = archSlabGeo([{ o: DRUM_RING, h: [] }], 8.83, 8.68);
+    if (drumDeckGeo) {
+      const m = new THREE.Mesh(drumDeckGeo, deckMat);
+      m.userData = {
+        type: 'ifc', tag: '鋼承板 DS1', color: '#8b95a5',
+        title: '中央圓廳高屋頂鋼承板 DS1（厚 150 mm）',
+        elev: '板底 +870 → 板頂 +885 cm T.O.S.（包版女兒牆至 +905）',
+        area: '中央橢圓屋頂（6 支 SC1 鋼柱＋SJ1 鋼梁承托）', wp: '上方為圓廳屋面防水與三道分縫玫瑰金鋁板包版',
+        src: 'S208 右下大樣 ／ A309 大廳入口外牆剖面圖 ／ S702',
+        desc: '中央圓廳高屋頂採 DS1（150 mm）鋼承板鋪設於 SJ1 橢圓環梁與井字鋼梁上方，四周以玫瑰金鋁板包版（85+5+33+5+33+20+20 = 201 cm）包覆。'
+      };
+      grpLobbySteel.add(m);
+      grpLobbySteel.add(new THREE.LineSegments(new THREE.EdgesGeometry(drumDeckGeo, 25), makeLineMat(0x475569, 0.45)));
+    }
+
+    // ---- 5. 全高弧形玻璃帷幕立柱與橫料 (A107 + A201 + A309，一路通頂密接 +700 鋼梁／包版底！) ----
+    // 主入口門框精準中心與方位（依 Revit GLB 石材門框＋A201 立面＋A724 實測：W=3.700 m，沿圓廳西偏北切線）
+    const PORTAL_CX = 0.062, PORTAL_CZ = 8.223;
+    const PORTAL_UX = 0.9539, PORTAL_UZ = -0.3000;   // 切線方向（西→東）
+    const PORTAL_NX = -0.3000, PORTAL_NZ = -0.9539;  // 朝外法線（向西北／基地前側）
+
+    const A107 = window.BH13_A107;
+    if (A107 && A107.curtains) {
+      const TRANSOMS = [2.85, 4.35, 5.85];
+      A107.curtains.forEach(s => {
+        const x1 = s[0], z1 = s[1], x2 = s[2], z2 = s[3], nx = s[4], nz = s[5];
+        const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+        const mx = (x1 + x2) * 0.5, mz = (z1 + z2) * 0.5;
+        if (len < 0.08 || mx < -9.45 || mx > 12.75 || mz < 6.80 || mz > 18.0) return;
+        const ux = dx / len, uz = dz / len;
+        const eIn = 1.35;
+        // 兩翼包版底 +695、中央圓廳包版底 +705 → 頂框精準密接包版下緣不外露
+        const isDrumFront = mx > -2.2 && mx < 5.6 && mz < 10.2;
+        const cwTop = isDrumFront ? 7.04 : 6.96;
+        const ySill = toWorldY(eIn + curbH + GROUT_H);
+        const yTop  = toWorldY(cwTop);
+        const yHeadBot = toWorldY(cwTop - 0.12);
+        // 檢查是否位於中央主入口門範圍（沿門框局部座標 |u| < 1.88 m, |n| < 1.1 m）→ 門上方 (+5.02 ~ +7.04) 仍佈設氣窗立柱與頂框
+        const du = (mx - PORTAL_CX) * PORTAL_UX + (mz - PORTAL_CZ) * PORTAL_UZ;
+        const dn = (mx - PORTAL_CX) * PORTAL_NX + (mz - PORTAL_CZ) * PORTAL_NZ;
+        const inEntrance = Math.abs(du) < 1.88 && Math.abs(dn) < 1.15;
+        const yBotUse = inEntrance ? toWorldY(5.02) : ySill;
+
+        // 下框 (非主入口門處) & 連續頂框 (直接收頭於上方包版底)
+        if (!inEntrance) vbox(mullPos, mx, ySill, ySill + 0.09, mz, len + 0.02, 0.15, ux, uz, nx, nz);
+        vbox(mullPos, mx, yHeadBot, yTop, mz, len + 0.03, 0.16, ux, uz, nx, nz);
+
+        // 全高垂直立柱（每 ~1.25 m 一支，通頂抵包版／鋼梁底，徹底消除橘色區域空隙）
+        const nB = Math.max(1, Math.round(len / 1.25));
+        for (let k = 0; k <= nB; k++) {
+          if (len < 0.75 && k > 0 && k < nB) continue;
+          const t = k / nB;
+          vbox(mullPos, x1 + dx * t, yBotUse, yHeadBot, z1 + dz * t, 0.065, 0.16, ux, uz, nx, nz);
+        }
+        // 水平橫料 (+285 / +435 / +585)
+        TRANSOMS.forEach(ty => {
+          if (inEntrance && ty < 5.05) return;
+          const yM = toWorldY(ty);
+          vbox(mullPos, mx, yM - 0.035, yM + 0.035, mz, len + 0.02, 0.12, ux, uz, nx, nz);
+        });
+      });
+    }
+
+    // ---- 6. A724 / A724-1 主入口門框與雙開玻璃門 (寬 3700 × 高 3650 mm, +137 ~ +502，精準對位圓廳西偏北開口) ----
+    {
+      const ux = PORTAL_UX, uz = PORTAL_UZ, nx = PORTAL_NX, nz = PORTAL_NZ;
+      const pAt = (du, dn) => [PORTAL_CX + ux * du + nx * dn, PORTAL_CZ + uz * du + nz * dn];
+      const W_TOT = 3.70, H_TOT = 3.65, PIER_W = 0.54, HEAD_H = 0.50, DOOR_H = 2.40, PORTAL_D = 1.15;
+      const y0 = toWorldY(1.37), yDoor = toWorldY(1.37 + DOOR_H), yTrans = toWorldY(1.37 + H_TOT - HEAD_H), yTop = toWorldY(1.37 + H_TOT);
+      // 外門框左右寬柱腳 (540×1150 穿透圓弧帷幕密接) + 上方 500mm 門頭箱型梁框 (A724 / A724-1)
+      const [lx, lz] = pAt(-(W_TOT - PIER_W) * 0.5, 0);
+      const [rx, rz] = pAt( (W_TOT - PIER_W) * 0.5, 0);
+      const [hx, hz] = pAt(0, 0);
+      vbox(portalPos, lx, y0, yTrans, lz, PIER_W, PORTAL_D, ux, uz, nx, nz);
+      vbox(portalPos, rx, y0, yTrans, rz, PIER_W, PORTAL_D, ux, uz, nx, nz);
+      vbox(portalPos, hx, yTrans, yTop, hz, W_TOT, PORTAL_D + 0.04, ux, uz, nx, nz);
+      // 門框內建不鏽鋼門樘 + 橫料 + 雙開門扇外框 (淨寬 1680 + 兩側邊窗，對位 GLB 門扇平面 dn = -0.08)
+      const clearW = W_TOT - 2 * PIER_W;
+      const dnDoor = -0.08;
+      const [dx0, dz0] = pAt(0, dnDoor);
+      const [dlx, dlz] = pAt(-0.86, dnDoor);
+      const [drx, drz] = pAt( 0.86, dnDoor);
+      vbox(doorAluPos, dx0, yDoor, yDoor + 0.08, dz0, clearW, 0.14, ux, uz, nx, nz);
+      vbox(doorAluPos, dlx, y0, yTrans, dlz, 0.06, 0.14, ux, uz, nx, nz);
+      vbox(doorAluPos, drx, y0, yTrans, drz, 0.06, 0.14, ux, uz, nx, nz);
+      // 雙開玻璃門扇冒頭與豎框 (每扇 820×2395 mm)
+      [-1, 1].forEach(sg => {
+        const duLeaf = sg * 0.415;
+        const [fx, fz] = pAt(duLeaf, dnDoor);
+        const [s1x, s1z] = pAt(duLeaf - 0.38, dnDoor);
+        const [s2x, s2z] = pAt(duLeaf + 0.38, dnDoor);
+        vbox(doorAluPos, fx, y0 + 0.01, y0 + 0.11, fz, 0.81, 0.055, ux, uz, nx, nz);
+        vbox(doorAluPos, fx, yDoor - 0.07, yDoor, fz, 0.81, 0.055, ux, uz, nx, nz);
+        vbox(doorAluPos, s1x, y0 + 0.01, yDoor, s1z, 0.055, 0.055, ux, uz, nx, nz);
+        vbox(doorAluPos, s2x, y0 + 0.01, yDoor, s2z, 0.055, 0.055, ux, uz, nx, nz);
+        // 1240 mm 不鏽鋼長把手 (A724 標註把杆 1240，內外各一支)
+        [-1, 1].forEach(sd => {
+          const [px, pz] = pAt(sg * 0.12, dnDoor + sd * 0.08);
+          vbox(handlePos, px, toWorldY(2.00), toWorldY(3.24), pz, 0.032, 0.032, ux, uz, nx, nz);
+        });
+      });
+    }
+
+    // 合併並掛載各類鋼構與帷幕 Mesh
+    const mount = (pos, mat, ud, edgeAng) => {
+      const geo = archPosGeo(pos);
+      if (!geo) return;
+      const m = new THREE.Mesh(geo, mat);
+      m.userData = ud;
+      grpLobbySteel.add(m);
+      if (edgeAng) grpLobbySteel.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, edgeAng), makeLineMat(0x1e293b, 0.35)));
+    };
+    mount(platePos, plateMat, {
+      type: 'ifc', tag: '鋼柱基板／端板', color: '#263140',
+      title: 'SC1／SC2 鋼柱柱底基板與加勁肋（S911 詳圖 1、8A、8B）',
+      elev: '1F +135 柱底（5cm 無收縮砂漿＋PL 32×550×550／520×520）',
+      area: '10 處鋼柱基板 ＋ 6 處 BR1 頂端接合板', wp: '防水須繞柱基收頭並防銹處理',
+      src: 'S911 鋼構接合詳圖(一)', desc: '依 S911 繪製柱底鋼板、十字加勁肋與 BR1 斜撐頂端高張力螺栓端板。'
+    }, 30);
+    mount(sj1WingPos, steelMat, {
+      type: 'ifc', tag: '屋頂鋼梁 SJ1', color: '#3b4859',
+      title: '中央大廳兩翼屋頂 H 型鋼梁 SJ1（RH-350×175×7×11）',
+      elev: '梁底 +690 → 梁頂 +725 cm（上方 DS1 鋼承板頂 +740）',
+      area: '東西雙翼共 14 支 SJ1 鋼梁（與 A／B 棟留 20 cm 伸縮縫）', wp: '梁底銜接全高帷幕頂框',
+      src: 'S208 二層結構平面圖 ／ S303 ／ S304',
+      desc: '依 S208 實圖座標繪製真正 RH-350×175 工字 H 型鋼斷面，承托兩翼 150 mm 鋼承板屋頂與弧形玫瑰金雨遮包版。'
+    }, 28);
+    mount(sj1DrumPos, steelMat, {
+      type: 'ifc', tag: '圓廳鋼梁 SJ1', color: '#3b4859',
+      title: '中央圓廳高屋頂 H 型鋼架 SJ1（RH-350×175×7×11）',
+      elev: '梁底 +835 → 梁頂 +870 cm（上方 DS1 鋼承板頂 +885）',
+      area: '橢圓弧形環梁 ＋ 內部井字鋼梁（6 支 SC1 柱承托）', wp: '高屋頂鋼構架，外側包覆玫瑰金圓筒包版',
+      src: 'S208 右下中央圓廳放大圖 ／ A309',
+      desc: '依 S208 圓廳放大圖精準繪製橢圓外環弧形 H 型鋼梁與內部 2×2 井字鋼構架。'
+    }, 28);
+    mount(mullPos, mullMat, {
+      type: 'curtain_frame', tag: '大廳全高帷幕', color: '#334155',
+      title: '中央大廳全高弧形玻璃帷幕鋁框系統（通頂抵 SJ1 鋼梁／包版底）',
+      elev: `1F 止水墩頂 (+${Math.round(curbH * 100)} cm) → 頂框 +700 cm（H ≈ 5.50 m）`,
+      area: '西翼＋中央圓廳＋東翼全高立柱（間距 ~1.25 m）＋三道橫料',
+      wp: '下緣泥漿崁縫為 1F 一次版防水收頭線；上緣密接鋼構包版底',
+      src: 'A107 ／ A201 ／ A202 ／ A309 大廳入口外牆剖面圖',
+      desc: '補齊原先 +585 至 +700 間之空隙，依 A201／A309 繪製通頂全高弧形帷幕立柱、橫料與連續頂框，完整收頭至上方鋼構雨遮包版下緣。'
+    }, 35);
+    mount(portalPos, portalMat, {
+      type: 'curtain_frame', tag: 'A724 主入口門框', color: '#b8967c',
+      title: '中央大廳主入口門框（A724：寬 3700 × 高 3650 mm）',
+      elev: '+137 門檻 → +502 cm 門頭頂（上方接全高帷幕氣窗至 +700）',
+      area: '門框寬 3.70 m × 高 3.65 m（門頭 500 mm 內含箱型鋼梁）',
+      wp: '門檻順平 +137（DORMA-80V 地鉸鏈／刮泥墊區，無凸起止水墩）',
+      src: 'A7-24 主入口門詳圖 ／ A7-24-1 ／ A309',
+      desc: '依 A724／A724-1 實圖尺寸繪製 3700×3650 mm 主入口門框與內置鋼框構造。'
+    }, 30);
+    mount(doorAluPos, doorAlu, {
+      type: 'curtain_frame', tag: 'A724 主入口雙開門', color: '#9e7d62',
+      title: '主入口雙開玻璃門扇（2400 mm 高 ＋ 750 mm 氣窗）',
+      elev: '+137 → +377 cm 門扇；+377 → +452 cm 氣窗',
+      area: '雙開門淨寬 1680 mm（每扇 820×2395 mm）', wp: '無障礙順平門檻',
+      src: 'A7-24 主入口門詳圖', desc: '配 DORMA-80V 地鉸鏈與 MIWA 鎖具。'
+    }, 30);
+    mount(handlePos, handleMat, {
+      type: 'curtain_frame', tag: '主入口門把', color: '#94a3b8',
+      title: '不鏽鋼長型把手（把杆長 1240 mm）', elev: '+200 ～ +324 cm', area: '雙開內外共 4 支', wp: '—', src: 'A7-24', desc: ''
+    }, 0);
   }
 
   // ===== 8C. 2F～3F：RC 結構體 (IFC 實模) ＋ 門窗／RC 牆 (G0758 GLB；已移除外牆包版) =====
@@ -1934,6 +2312,10 @@
     collect(grpIfc1F);
     collect(grpSoil);
     collect(grpClearance);
+    collect(grpLobbySteel);
+    collect(grpArchGlb);
+    collect(grpArch);
+    collect(grpArchRoof);
     if (measureMode) collect(grpBase);
 
     const hits = raycaster.intersectObjects(targets, false).filter(h => {
@@ -2061,6 +2443,8 @@
     grpArch.visible = wantA107Arch;
     document.getElementById('cArchGlb').checked = wantArch && !!GLB1F;
     grpArchGlb.visible = wantArch && !!GLB1F;
+    document.getElementById('cLobbySteel').checked = wantArch;
+    grpLobbySteel.visible = wantArch;
     syncLobbyRoof();
     document.getElementById('cArchRoof').checked = wantArch;
     grpArchRoof.visible = wantArch;
@@ -2163,8 +2547,12 @@
   document.getElementById('cGrids').addEventListener('change', e => grpGrids.visible = e.target.checked);
   document.getElementById('cArch').addEventListener('change', e => grpArch.visible = e.target.checked);
   document.getElementById('cArchRoof').addEventListener('change', e => { grpArchRoof.visible = e.target.checked; syncUpper(); });
+  document.getElementById('cLobbySteel').addEventListener('change', e => { grpLobbySteel.visible = e.target.checked; syncLobbyRoof(); });
   document.getElementById('cArchGlb').addEventListener('change', e => {
-    grpArchGlb.visible = e.target.checked; syncLobbyRoof(); syncUpper();
+    grpArchGlb.visible = e.target.checked;
+    document.getElementById('cLobbySteel').checked = e.target.checked;
+    grpLobbySteel.visible = e.target.checked;
+    syncLobbyRoof(); syncUpper();
     if (e.target.checked && grpCurtain.visible) { document.getElementById('cCurtain').checked = false; grpCurtain.visible = false; }
   });
 
@@ -2175,7 +2563,7 @@
     document.getElementById('curbHVal').textContent = cm + ' cm (示意)';
     rebuildF1CurbAndCurtain();
     rebuildArch1F();
-    rebuildArchGlb(); rebuildUpper();
+    rebuildArchGlb(); rebuildLobbySteel(); rebuildUpper();
     syncLobbyRoof();
     applyVisualMode();
   });
@@ -2191,7 +2579,7 @@
     rebuildLabels();
     rebuildF1CurbAndCurtain();
     rebuildArch1F();
-    rebuildArchGlb(); rebuildUpper();
+    rebuildArchGlb(); rebuildLobbySteel(); rebuildUpper();
     syncLobbyRoof();
     applyVisualMode();
   });
@@ -2268,7 +2656,7 @@
   buildContextLayers();
   rebuildF1CurbAndCurtain();
   rebuildArch1F();
-  rebuildArchGlb(); rebuildUpper(); syncUpper();
+  rebuildArchGlb(); rebuildLobbySteel(); rebuildUpper(); syncUpper();
   buildLegends();
   updateClipPlanes();
 
@@ -2289,6 +2677,7 @@
     document.getElementById('curbH').value = cm;
     document.getElementById('curbHVal').textContent = cm + ' cm (示意)';
     rebuildF1CurbAndCurtain();
+    rebuildLobbySteel();
   }
   if (qp.get('mode') && ['elev', 'wp', 'iface', 'ramp', 'arch'].includes(qp.get('mode'))) setMode(qp.get('mode'));
   if (qp.get('curb') === '1') { document.getElementById('cCurb').checked = true; grpCurb.visible = true; }
@@ -2303,6 +2692,8 @@
   if (qp.get('iface') === '1') { document.getElementById('cIfaces').checked = true; grpIfaces.visible = true; }
   if (qp.get('a107') === '1') { document.getElementById('cArch').checked = true; grpArch.visible = true; }
   if (qp.get('glb') === '0') { document.getElementById('cArchGlb').checked = false; grpArchGlb.visible = false; }
+  if (qp.get('steel') === '0') { document.getElementById('cLobbySteel').checked = false; grpLobbySteel.visible = false; }
+  if (qp.get('steel') === '1') { document.getElementById('cLobbySteel').checked = true; grpLobbySteel.visible = true; }
   if (qp.get('top')) setArchTop(Math.max(1, Math.min(3, +qp.get('top') || 3)));
   syncUpper();
   syncLobbyRoof();
