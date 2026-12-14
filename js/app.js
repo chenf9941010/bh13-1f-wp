@@ -1046,19 +1046,14 @@
   const grpArch      = new THREE.Group(); // 1F 牆＋門窗＋帷幕
   const grpArchRoof  = new THREE.Group(); // 2FL 梁＋2F 樓板＋大廳示意屋頂
   const GLB1F = window.BH13_1F_GLB || null;
-  const grpArchGlb   = new THREE.Group(); // 1F 細緻門窗／外飾（bh13-3d-G0758 GLB 對位）
+  const grpArchGlb   = new THREE.Group(); // 1F 門窗與 RC 牆體（bh13-3d-G0758 GLB 對位；已移除外牆包版）
   scene.add(grpArch, grpArchRoof, grpArchGlb);
   grpArch.visible = false;
   grpArchRoof.visible = false;
   grpArchGlb.visible = false;
   const GLB_STYLE = {
     glass:  { color: 0x2b4a63, opacity: 0.78, roughness: 0.06, metalness: 0.35, glass: true },  // 同 G0758 原材質：深藍灰玻璃（原為不透明）
-    rail:   { roughness: 0.35, metalness: 0.45 },
-    frame:  { metalness: 0.18, roughness: 0.42 },
     dark:   { metalness: 0.15, roughness: 0.45 },
-    stone:  { roughness: 0.65 },
-    brick:  { color: 0xb07a5e, roughness: 0.8 },
-    paint:  { roughness: 0.8 },
     rcwall: { roughness: 0.82 },
     door:   { roughness: 0.5 },
     stair:  { roughness: 0.75 },
@@ -1092,12 +1087,12 @@
       const mesh = new THREE.Mesh(geo, mat);
       if (st.glass) mesh.renderOrder = 10;   // 玻璃最後畫：否則後方構件會蓋掉玻璃（玻璃不寫深度）
       mesh.userData = {
-        type: 'ifc', tag: '1F 細緻門窗外飾', color: '#' + mat.color.getHexString(),
+        type: 'ifc', tag: '1F 門窗與 RC 牆', color: '#' + mat.color.getHexString(),
         title: `1F ${bk.label}（${bk.mats.join('、')}）`,
         elev: `原尺寸；棟內於 2F 版底 +${Math.round(GLB1F.meta.cut * 100)} cm 截切`,
-        area: `${bk.tris.toLocaleString()} 三角面`, wp: key === 'glass' || key === 'frame' ? '框下崁縫為防水收頭' : '—',
-        src: 'bh13-3d-G0758 / bh13.glb（A|2、B|2、C|2、C|3）',
-        desc: 'GLB 建築模型 1F 構件，平面以 A107 外牆線＋柱位最小平方對位（旋轉 59.83°）。GLB 樓層高程與建築剖面 A301／A302（2026-08-06：1F +140、2F +600、3F +1020）一致，構件沿用 GLB 絕對高程（−5 cm）；兩棟內於 2F 版底 +585 截切（以上為 IFC 梁版）；中央大廳（C|2＋C|3）雨遮頂約 +600 與兩棟 2F 樓板齊平、大廳頂約 +905。'
+        area: `${bk.tris.toLocaleString()} 三角面`, wp: key === 'glass' || key === 'dark' ? '框下崁縫為防水收頭' : (key === 'rcwall' ? '防水直接施作於 RC 牆面' : '—'),
+        src: 'bh13-3d-G0758 / bh13.glb（A|2、B|2、C|2、C|3；已移除外牆包版）',
+        desc: 'GLB 建築模型 1F 門窗與 RC 牆構件，平面以 A107 外牆線＋柱位最小平方對位（旋轉 59.83°）。已依現場施工順序移除外牆包版（石材、外牆磚、玫瑰金鋁包板、外牆飾條、欄杆），防水施作於裸露 RC 柱梁牆面。'
       };
       grpArchGlb.add(mesh);
       if (!st.glass && key !== 'frame') grpArchGlb.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 35), makeLineMat(0x1f2937, 0.25)));
@@ -1365,7 +1360,7 @@
     if (lobbyRoofMesh._edges) lobbyRoofMesh._edges.visible = lobbyRoofMesh.visible;
   }
 
-  // ===== 8C. 2F～3F：RC 結構體 (IFC 實模) ＋ 門窗外飾 (G0758 GLB) =====
+  // ===== 8C. 2F～3F：RC 結構體 (IFC 實模) ＋ 門窗／RC 牆 (G0758 GLB；已移除外牆包版) =====
   //   樓層高程依建築剖面 A301/A302：2F +600、3F +1020、4F +1360（IFC 為 +460/+800/+1140，已調整）
   //   2F：2FL 柱 (+600→+1020)、天花 = 3FL 梁＋版 (IFC 2F 無牆 → RC 牆用 GLB)
   //   3F：3FL 柱＋RC 牆 369 道 (+1020→+1360)、天花 = 4FL 梁＋版
@@ -1375,8 +1370,6 @@
   [2, 3].forEach(n => { scene.add(grpUp[n].ifc, grpUp[n].glb); grpUp[n].ifc.visible = false; grpUp[n].glb.visible = false; });
   let archTop = 3;
   const UP_STYLE = Object.assign({}, GLB_STYLE, {
-    alu:  { roughness: 0.4, metalness: 0.3 },
-    rail: { roughness: 0.35, metalness: 0.45 },
     part: { roughness: 0.85 }
   });
   function b64Geo(b64, sc) {
@@ -1427,12 +1420,12 @@
           metalness: st.metalness || 0.02, transparent: !!st.glass, opacity: st.glass ? st.opacity : 1, depthWrite: !st.glass });
         const mesh = new THREE.Mesh(geo, mat);
         if (st.glass) mesh.renderOrder = 10;
-        mesh.userData = { type: 'ifc', tag: `${n}F 門窗外飾`, color: '#' + mat.color.getHexString(), title: `${n}F ${bk.label}（${bk.mats.join('、')}）`,
+        mesh.userData = { type: 'ifc', tag: `${n}F 門窗與 RC 牆`, color: '#' + mat.color.getHexString(), title: `${n}F ${bk.label}（${bk.mats.join('、')}）`,
           elev: `GLB 層底 ${F.glbBase.toFixed(2)} m → IFC ${n}FL +${Math.round(F.base * 100)}；上層版底 +${Math.round(F.cut * 100)} 截切`,
-          area: `${bk.tris.toLocaleString()} 三角面`, wp: '—', src: `bh13-3d-G0758 / bh13.glb（A|${n + 1}、B|${n + 1}）`,
+          area: `${bk.tris.toLocaleString()} 三角面`, wp: key === 'rcwall' ? 'RC 結構牆（無外牆包版）' : '—', src: `bh13-3d-G0758 / bh13.glb（A|${n + 1}、B|${n + 1}；已移除外牆包版）`,
           desc: n === 2
-            ? 'GLB 2F 樓高 4.2 m 與建築剖面一致，層底對齊 2F +600（−5 cm），於 3F 版底 +1002 截切。'
-            : 'GLB 3F 樓高 3.4 m 與建築剖面一致，層底對齊 3F +1020（−5 cm）。欄杆已簡化面數（5 cm 頂點合併）；家具、地坪、廚衛設備未納入。' };
+            ? 'GLB 2F 樓高 4.2 m 與建築剖面一致，層底對齊 2F +600（−5 cm），於 3F 版底 +1002 截切。已移除外牆石材／鋁板／外牆磚／欄杆等包版，僅留門窗與 RC 牆。'
+            : 'GLB 3F 樓高 3.4 m 與建築剖面一致，層底對齊 3F +1020（−5 cm）。已移除外牆包版、欄杆與家具，僅留門窗、隔間與樓梯。' };
         grpUp[n].glb.add(mesh);
         if (!st.glass && key !== 'frame' && key !== 'rail') grpUp[n].glb.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 35), makeLineMat(0x1f2937, 0.22)));
       });
