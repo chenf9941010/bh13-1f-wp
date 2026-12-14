@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>BH13 1F 高低版＆車道防水檢討 3D 模型</title>
-  <link rel="stylesheet" href="css/style.css?v=20261214e">
+  <link rel="stylesheet" href="css/style.css?v=20261214p">
   <script src="lib/three.min.js"></script>
   <script src="lib/OrbitControls.js"></script>
-  <script src="data/bh13_3d_data.js?v=20261214e"></script>
-  <script src="data/bh13_ifc_mesh.js?v=20261214e"></script>
-  <script src="data/bh13_a107_arch.js?v=20261214e"></script>
-  <script src="data/bh13_1f_arch.js?v=20261214e"></script>
-  <script src="data/bh13_1f_glb.js?v=20261214e"></script>
-  <script src="data/bh13_2f3f.js?v=20261214e"></script>
+  <script src="data/bh13_3d_data.js?v=20261214p"></script>
+  <script src="data/bh13_ifc_mesh.js?v=20261214p"></script>
+  <script src="data/bh13_a107_arch.js?v=20261214p"></script>
+  <script src="data/bh13_1f_arch.js?v=20261214p"></script>
+  <script src="data/bh13_1f_glb.js?v=20261214p"></script>
+  <script src="data/bh13_2f3f.js?v=20261214p"></script>
 </head>
 <body>
   <canvas id="viewport"></canvas>
@@ -37,6 +37,9 @@
     <button data-mode="iface"><span class="mode-dot" style="background:#ff2d55"></span>高低差防水介面</button>
     <button data-mode="ramp"><span class="mode-dot" style="background:#ff9500"></span>車道防水檢討</button>
   </div>
+
+  <!-- 簡報模式圖例（隱藏介面 hud=0 時仍顯示，供截圖） -->
+  <div id="presentLegend"></div>
 
   <!-- Measure HUD -->
   <div id="measureHud" class="box">點選模型上兩點以量測距離與高差 (ΔZ)</div>
@@ -68,14 +71,21 @@
       <button data-v="seCut">東機車道</button>
       <button data-v="courtCut">中庭深降版</button>
       <button data-v="curbZoom">止水墩特寫</button>
+      <button data-v="courtSec">中庭剖面</button>
+      <button data-v="pitSec">樹穴剖面</button>
       <button data-v="top">俯視圖</button>
     </div>
     <span class="dock-sep"></span>
-    <button id="mb" class="dock-btn" title="點兩點量 3D 距離與高差 ΔZ">
+    <button id="presentBtn" class="dock-btn" title="簡報模式：隱藏建築構件與地下室，高程收為 4 區並顯示圖例">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/></svg>
+      <span>簡報模式</span>
+    </button>
+    <span class="dock-sep"></span>
+    <button id="mb" class="dock-btn no-present" title="點兩點量 3D 距離與高差 ΔZ">
       <svg viewBox="0 0 24 24"><path d="M21.3 8.7 8.7 21.3a1 1 0 0 1-1.4 0l-4.6-4.6a1 1 0 0 1 0-1.4L15.3 2.7a1 1 0 0 1 1.4 0l4.6 4.6a1 1 0 0 1 0 1.4z"/><path d="m7.5 10.5 2 2M10.5 7.5l2 2M13.5 4.5l2 2"/></svg>
       <span>量測</span>
     </button>
-    <button id="mc" title="清除量測">✕</button>
+    <button id="mc" class="no-present" title="清除量測">✕</button>
     <span class="dock-sep"></span>
     <button id="lblBtn" class="dock-btn on" title="開關 1F 高程標註">
       <svg viewBox="0 0 24 24"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg>
@@ -117,8 +127,8 @@
         <div class="kpi-grid">
           <div class="kpi"><div class="kpi-lbl">一次版室外水平防水</div><div class="kpi-num accent">1,486.26 m²</div></div>
           <div class="kpi"><div class="kpi-lbl">一次版總計(含立面)</div><div class="kpi-num">1,928.06 m²</div></div>
-          <div class="kpi"><div class="kpi-lbl">1F→B1F 車道防水</div><div class="kpi-num" style="color:#ff9500">648.70 m²</div></div>
-          <div class="kpi"><div class="kpi-lbl">汽車 447.6 ／ 機車 201.2</div><div class="kpi-num" style="color:#10b981">B2以下免做</div></div>
+          <div class="kpi"><div class="kpi-lbl">立面收頭 846.72 m</div><div class="kpi-num" style="color:#ff2d55">441.80 m²</div></div>
+          <div class="kpi"><div class="kpi-lbl">車道斜版 RS1（PU 5mm）</div><div class="kpi-num" style="color:#ff9500">250.96 m²</div></div>
         </div>
 
         <div class="sec-title">結構體與實寸門窗（無外牆包版）</div>
@@ -141,8 +151,8 @@
           <label class="sw"><span class="sw-t">1F 一次版防水分區面<span class="sw-sub">室外聚脲防水 vs 室內免施作</span></span><input type="checkbox" id="cSlabs"><span class="sw-trk"></span></label>
           <label class="sw"><span class="sw-t">高低差防水立面帶（6 級）<span class="sw-sub">垂直落差、止水墩、B1F 外牆下翻與車道交界</span></span><input type="checkbox" id="cIfaces"><span class="sw-trk"></span></label>
           <label class="sw"><span class="sw-t">1F RC 止水墩（示意・落地窗／帷幕下緣）<span class="sw-sub">寬 15 cm × 高度可調（門扇通行處不設凸墩）</span></span><input type="checkbox" id="cCurb" checked><span class="sw-trk"></span></label>
-          <div class="rng-row" style="padding:2px 2px 6px">
-            <div class="rng-top"><span>止水墩高度（待會圖定案）</span><span class="rng-val" id="curbHVal">15 cm</span></div>
+          <div class="rng-row no-present" style="padding:2px 2px 6px">
+            <div class="rng-top"><span>止水墩高度（示意）</span><span class="rng-val" id="curbHVal">15 cm</span></div>
             <input type="range" id="curbH" min="5" max="25" step="1" value="15">
           </div>
           <label class="sw"><span class="sw-t">一次版防水滾塗上翻止水墩／外牆<span class="sw-sub">窗框下緣崁縫收頭；RC 實牆上翻 30 cm</span></span><input type="checkbox" id="cCurbWp"><span class="sw-trk"></span></label>
@@ -188,18 +198,18 @@
         <div class="card" id="ifaceLegend"></div>
         <div class="sec-title">1F 一次版防水 × 止水墩／門窗施工順序</div>
         <div class="card" style="font-size:11.5px;color:var(--ink-2);line-height:1.58">
-          <div><b style="color:#f97316">Step 1｜一次吊模 RC 止水墩</b>：與 1F 結構版一次澆置完成（示意寬 15 cm × 可調高 5~25 cm，實際尺寸待會圖定案）。</div>
+          <div><b style="color:#f97316">Step 1｜一次吊模 RC 止水墩</b>：與 1F 結構版一次澆置完成（示意寬 15 cm × 可調高 5~25 cm）。</div>
           <div style="margin-top:5px"><b style="color:#7dd3fc">Step 2｜實寸門窗／帷幕立框與崁縫</b>：一次版防水進場前，落地窗與帷幕已坐墩立框並完成下緣泥漿崁縫（無外牆包版）。</div>
-          <div style="margin-top:5px"><b style="color:#00d4ff">Step 3｜一次版防水滾塗上翻收頭</b>：5mm PU／聚脲自室外版面連續滾塗上翻降版側壁與止水墩外側，收頭至窗框崁縫線（RC 實牆上翻 30 cm，室內陰角補刷水性 PU）。</div>
+          <div style="margin-top:5px"><b style="color:#00d4ff">Step 3｜一次版防水滾塗上翻收頭</b>：聚脲 2mm 自室外版面連續滾塗上翻降版側壁與止水墩外側，收頭至窗框崁縫線（RC 實牆上翻 30 cm，室內陰角補刷水性 PU）。</div>
           <div class="preset-grid" style="margin-top:8px">
             <button class="preset-btn" id="btnFlyCurbCourt" type="button">中庭弧形帷幕特寫<span>降版→止水墩→防水上翻</span></button>
             <button class="preset-btn" id="btnFlyCurbSouth" type="button">南側零高差特寫<span>GL+135 止水墩×窗框介面</span></button>
           </div>
         </div>
-        <div class="sec-title">景觀一次版防漏五大關鍵重點</div>
-        <div class="card" style="font-size:11.5px;color:var(--ink-2);line-height:1.55">
+        <div class="sec-title no-present">景觀一次版防漏五大關鍵重點</div>
+        <div class="card no-present" style="font-size:11.5px;color:var(--ink-2);line-height:1.55">
           <div><b style="color:#ff453a">1. 中庭 GL.-30 ↔ +135 (ΔH=165cm)</b>：全案最大垂直高差(L=18.87m)，防水由 -30 滿噴上翻至 +135 並續滾上止水墩外側至窗框崁縫。</div>
-          <div style="margin-top:5px"><b style="color:#ff453a">2. 南中庭樹穴 GL.+15 ↔ +135 (120cm)</b>：緊鄰曲線大廳，降版施工縫必加止水帶，聚脲滿噴上翻至止水墩收頭。</div>
+          <div style="margin-top:5px"><b style="color:#ff453a">2. 南中庭樹穴 GL.+15 ↔ +135 (120cm)</b>：緊鄰曲線大廳，底版與四面立牆聚脲滿噴，上翻至止水墩收頭。</div>
           <div style="margin-top:5px"><b style="color:#ff2d55">3. 南側＋中庭帷幕 GL.+135 零高差交界 (160.65m)</b>：須設 RC 止水墩並配合 MO 會圖定案（門扇／刮泥墊區不做凸墩）。</div>
           <div style="margin-top:5px"><b style="color:#32ade6">4. B1F 外牆下翻 50cm 收頭 (205.06m)</b>：北側 WB2 跨騎 5 座花台，垂直下翻＋壓條防原土層側滲。</div>
           <div style="margin-top:5px"><b style="color:#ff9f0a">5. 西南角反梁 WB3(+125/+145) 與 BC-0</b>：Revit 實模 BC-0 梁頂 +155＋增築 +194.5，須與定案高程核對圖版。</div>
@@ -214,8 +224,8 @@
           <button class="preset-btn" id="btnFlyCar" type="button">西汽車道特寫<span>1F→B1F 截水溝＋頂蓋</span></button>
           <button class="preset-btn" id="btnFlyScooter" type="button">東機車道特寫<span>1F→B1F 露天＋頂板</span></button>
         </div>
-        <div class="sec-title">1F→B1F 車道防水現場檢討五大重點</div>
-        <div class="card" style="font-size:11.5px;color:var(--ink-2);line-height:1.55">
+        <div class="sec-title no-present">1F→B1F 車道防水現場檢討五大重點</div>
+        <div class="card no-present" style="font-size:11.5px;color:var(--ink-2);line-height:1.55">
           <div><b style="color:#00f0ff">1. 西汽車道 1F/B1F 兩道截水溝</b>：1F 截水溝 (GL+20/-48，L=11.2m) 與 B1F 截水溝 (GL-427，L=8.9m)，槽體防水連續並上翻兩側壁。</div>
           <div style="margin-top:5px"><b style="color:#d946ef">2. 西汽車道 4 階式頂蓋 (+194.5～+444.5cm)</b>：頂板 81.89 m²＋40cm 階梯擋牆 14.54 m² 全區露天，每階陰陽角滿做防水＋滴水線。</div>
           <div style="margin-top:5px"><b style="color:#ff9500">3. 西汽車道 1F→B1F 斜坡 (447.55 m²)</b>：僅施作 1F→B1F（B2F～B5F 地下車道免做車道防水）。</div>
@@ -231,6 +241,8 @@
           <button class="preset-btn on" data-sec="none">全棟展開<span>關閉剖切箱</span></button>
           <button class="preset-btn" data-sec="sw">西汽車道剖切<span>截水溝＋頂蓋＋車道</span></button>
           <button class="preset-btn" data-sec="se">東機車道剖切<span>21段斜坡＋頂板＋BC-9</span></button>
+          <button class="preset-btn" data-sec="courtSec">中庭剖面<span>GL+135 ↔ -30（165cm）</span></button>
+          <button class="preset-btn" data-sec="pitSec">樹穴剖面<span>GL+135 ↔ +15（120cm）</span></button>
           <button class="preset-btn" data-sec="court">中央中庭深降版<span>165cm 落差與樹穴</span></button>
         </div>
 
@@ -273,6 +285,6 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=20261214e"></script>
+  <script src="js/app.js?v=20261214p"></script>
 </body>
 </html>

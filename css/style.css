@@ -284,3 +284,20 @@ body.cam-mode #top, body.cam-mode #modeBar, body.cam-mode #dock, body.cam-mode #
   #dock { bottom: 10px; }
   #infoCard { bottom: 118px; left: 10px; right: 10px; width: auto; }
 }
+
+/* ===== 簡報模式圖例 ===== */
+#presentLegend { display: none; position: fixed; left: 24px; bottom: 84px; z-index: 30; min-width: 300px; max-width: 380px;
+  padding: 12px 14px; background: rgba(255,255,255,0.95); color: #1f2937; border: 1px solid #CFC8BC; border-radius: 8px;
+  font-family: "Microsoft JhengHei", "微軟正黑體", "Noto Sans TC", sans-serif; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,0.12); pointer-events: none; }
+body.present #presentLegend:not(:empty) { display: block; }
+body.present.hud-off #presentLegend { bottom: 24px; }
+#presentLegend .pl-title { font-size: 15px; font-weight: 700; color: #2E466E; margin-bottom: 8px; }
+#presentLegend .pl-title small { display: block; font-size: 11px; font-weight: 400; color: #6b7280; margin-top: 2px; }
+#presentLegend .pl-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; border-top: 1px solid #eee7dc; }
+#presentLegend .pl-sw { flex: 0 0 22px; height: 16px; border-radius: 3px; }
+#presentLegend .pl-sw.line { height: 6px; }
+#presentLegend .pl-txt { flex: 1; line-height: 1.25; }
+#presentLegend .pl-txt small { display: block; color: #6b7280; font-size: 11px; }
+#presentLegend .pl-val { font-weight: 700; white-space: nowrap; }
+#presentLegend .pl-foot { margin-top: 6px; padding-top: 6px; border-top: 1px solid #CFC8BC; color: #374151; }
+body.present .no-present { display: none !important; }
